@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<!--
+    显示装置 · 针雪 Display
+    独立展示端：只负责播放作品，不带编辑控件。
+    用法：
+      display.html                         默认作品
+      display.html?to=朋友&from=你的名字     带祝福语
+      display.html?preset=<编码后的预设>     播放操作台导出的模板
+-->
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>针雪 Display</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500&family=Lora:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --ink: #141413;
+            --paper: #f3efe6;
+            --muted: #8f8a7e;
+            --warm: #d97757;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            height: 100%;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            color: var(--ink);
+            background:
+                radial-gradient(ellipse at 50% 32%, #fbf8f0 0%, #f3efe6 46%, #ebe5d8 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .stage {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+            padding: 3vh 4vw;
+        }
+
+        /* 显示装置：深色边框 + 屏幕 */
+        .device {
+            width: min(70vh, 78vw, 760px);
+            aspect-ratio: 1 / 1;
+            padding: 10px;
+            border-radius: 20px;
+            background: linear-gradient(160deg, #26241f 0%, #141413 60%, #0c0b0a 100%);
+            box-shadow:
+                0 40px 80px rgba(20, 20, 19, 0.28),
+                0 8px 20px rgba(20, 20, 19, 0.18),
+                inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        }
+
+        .screen {
+            width: 100%;
+            height: 100%;
+            border-radius: 12px;
+            overflow: hidden;
+            background: #faf9f5;
+            cursor: grab;
+        }
+
+        .screen:active {
+            cursor: grabbing;
+        }
+
+        .screen canvas {
+            display: block;
+            width: 100% !important;
+            height: 100% !important;
+        }
+
+        /* 落款 */
+        .caption {
+            text-align: center;
+            opacity: 0;
+            animation: fadeIn 1.2s ease 5.6s forwards;
+        }
+
+        .caption .to {
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            letter-spacing: 0.18em;
+            color: var(--muted);
+            text-transform: uppercase;
+        }
+
+        .caption .msg {
+            font-family: 'Lora', serif;
+            font-size: clamp(22px, 3.2vw, 34px);
+            font-weight: 500;
+            letter-spacing: 0.06em;
+            margin: 8px 0 6px;
+        }
+
+        .caption .from {
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            color: var(--muted);
+            letter-spacing: 0.08em;
+        }
+
+        .caption .from:empty {
+            display: none;
+        }
+
+        /* 角落操作 */
+        .dock {
+            position: fixed;
+            right: 20px;
+            bottom: 20px;
+            display: flex;
+            gap: 10px;
+            opacity: 0.35;
+            transition: opacity 0.25s ease;
+        }
+
+        .dock:hover {
+            opacity: 1;
+        }
+
+        .dock button {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            border: 1px solid rgba(20, 20, 19, 0.16);
+            background: rgba(255, 255, 255, 0.72);
+            color: var(--ink);
+            font-size: 15px;
+            cursor: pointer;
+            backdrop-filter: blur(6px);
+            transition: transform 0.15s ease, background 0.15s ease;
+        }
+
+        .dock button:hover {
+            background: #fff;
+            transform: translateY(-1px);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @media (max-width: 600px) {
+            .stage {
+                gap: 14px;
+            }
+
+            .device {
+                width: min(58vh, 88vw, 560px);
+                padding: 7px;
+                border-radius: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="stage">
+        <div class="device">
+            <div class="screen">
+                <canvas id="stage" width="1200" height="1200"></canvas>
+            </div>
+        </div>
+        <div class="caption">
+            <div class="to">致 <span id="to">朋友</span></div>
+            <div class="msg" id="msg">圣诞快乐</div>
+            <div class="from" id="from"></div>
+        </div>
+    </div>
+
+    <div class="dock">
+        <button id="replay" title="重播（空格）">↻</button>
+        <button id="full" title="全屏（F）">⛶</button>
+    </div>
+
+    <script src="studio/core.js"></script>
+    <script src="studio/plugins/tree-generator.js"></script>
+    <script src="studio/plugins/ink-renderer.js"></script>
+    <script src="studio/plugins/engrave-renderer.js"></script>
+    <script src="studio/plugins/snow-effect.js"></script>
+    <script src="studio/plugins/intro-sequence.js"></script>
+
+    <script>
+        const params = new URLSearchParams(location.search);
+        const to = params.get('to') || '朋友';
+        const from = params.get('from') || '';
+        const msg = params.get('msg') || '圣诞快乐';
+
+        document.getElementById('to').textContent = to;
+        document.getElementById('msg').textContent = msg;
+        document.getElementById('from').textContent = from ? '来自 ' + from : '';
+        document.title = to + ' · ' + msg;
+
+        function readPreset() {
+            const raw = params.get('preset');
+            if (!raw) return null;
+            try {
+                return JSON.parse(raw);
+            } catch (err) {
+                console.warn('预设解析失败：', err);
+                return null;
+            }
+        }
+
+        let preset = window.__NEEDLE_PRESET__ || readPreset();
+
+        ArtStudio.mount({
+            canvas: document.getElementById('stage'),
+            width: 1200,
+            height: 1200,
+            sections: {}
+        });
+
+        if (preset) {
+            ArtStudio.applyPreset(preset);
+        } else {
+            // 默认作品：开场 + 飘雪，让展示端自己就是完整的一段节日短片
+            const state = ArtStudio.getState();
+            state.effects.snow = true;
+            ArtStudio.requestRender();
+        }
+
+        function replay() {
+            const playing = preset || ArtStudio.exportPreset();
+            ArtStudio.applyPreset(playing);
+        }
+
+        function toggleFullscreen() {
+            if (document.fullscreenElement) {
+                document.exitFullscreen();
+            } else {
+                document.documentElement.requestFullscreen();
+            }
+        }
+
+        document.getElementById('replay').addEventListener('click', replay);
+        document.getElementById('full').addEventListener('click', toggleFullscreen);
+
+        document.addEventListener('keydown', function (e) {
+            if (e.code === 'Space') {
+                e.preventDefault();
+                replay();
+            } else if (e.key === 'f' || e.key === 'F') {
+                toggleFullscreen();
+            }
+        });
+    </script>
+</body>
+</html>

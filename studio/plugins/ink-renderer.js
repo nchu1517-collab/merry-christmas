@@ -1,0 +1,83 @@
+/**
+ * 插件 · 渲染器：墨点（无色泥稿）
+ * 契约：background / init(env) / draw(ctx, particle, q, env)
+ * q = { x, y, scale, size, t }，t = 1 最近，0 最远
+ * 按粒子的 tone 决定笔触，不依赖具体生成器。
+ */
+(function () {
+  'use strict';
+
+  let bodyStyles = [];
+
+  function buildStyles() {
+    bodyStyles = [];
+    for (let i = 0; i < 40; i++) {
+      const t = i / 39;
+      const g = Math.round(212 - 188 * Math.pow(t, 1.05));
+      const a = (0.5 + 0.5 * t).toFixed(2);
+      bodyStyles.push('rgba(' + g + ',' + g + ',' + Math.max(0, g - 2) + ',' + a + ')');
+    }
+  }
+
+  window.ArtStudio.register('renderer', {
+    id: 'ink',
+    name: '墨点（无色）',
+    background: '#faf9f5',
+
+    init: function () {
+      buildStyles();
+    },
+
+    draw: function (ctx, p, q, env) {
+      if (q.size <= 0.05) return; // 尺寸为 0 表示该粒子当前不可见
+      const t = q.t;
+      const size = q.size;
+
+      if (p.tone === 'body') {
+        const idx = Math.min(bodyStyles.length - 1, Math.max(0, Math.floor(t * bodyStyles.length)));
+        ctx.fillStyle = bodyStyles[idx];
+        ctx.beginPath();
+        ctx.arc(q.x, q.y, Math.max(0.45, size * 1.5), 0, Math.PI * 2);
+        ctx.fill();
+
+      } else if (p.tone === 'soft') {
+        const g = Math.round(232 - 34 * t);
+        ctx.fillStyle = 'rgba(' + g + ',' + g + ',' + (g + 3) + ',0.85)';
+        ctx.beginPath();
+        ctx.arc(q.x, q.y, Math.max(0.4, size), 0, Math.PI * 2);
+        ctx.fill();
+
+      } else if (p.tone === 'dark') {
+        const g = Math.round(122 - 88 * t);
+        ctx.fillStyle = 'rgb(' + g + ',' + Math.max(0, g - 2) + ',' + Math.max(0, g - 5) + ')';
+        ctx.beginPath();
+        ctx.arc(q.x, q.y, Math.max(0.45, size * 1.2), 0, Math.PI * 2);
+        ctx.fill();
+
+      } else if (p.tone === 'ring') {
+        ctx.strokeStyle = 'rgba(68,66,62,0.9)';
+        ctx.lineWidth = Math.max(1, size * 0.18);
+        ctx.beginPath();
+        ctx.arc(q.x, q.y, Math.max(1, size * 0.45), 0, Math.PI * 2);
+        ctx.stroke();
+
+      } else if (p.tone === 'glow') {
+        ctx.fillStyle = 'rgba(253,252,246,0.95)';
+        ctx.beginPath();
+        ctx.arc(q.x, q.y, Math.max(0.8, size), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(150,147,140,0.35)';
+        ctx.lineWidth = 0.6;
+        ctx.beginPath();
+        ctx.arc(q.x, q.y, Math.max(1.2, size * 1.9), 0, Math.PI * 2);
+        ctx.stroke();
+
+      } else {
+        ctx.fillStyle = 'rgba(255,254,248,0.95)';
+        ctx.beginPath();
+        ctx.arc(q.x, q.y, Math.max(0.7, size * 1.15), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  });
+})();

@@ -1,0 +1,1236 @@
+<!DOCTYPE html>
+<!--
+    针雪螺旋 3D · Needle-Snow Helix (3D) — 阶段一：无色泥稿
+    基于 algorithmic-art 模板构建：
+    ✓ 保留整体布局 / Anthropic 品牌色与字体 / 种子导航 / 操作区
+    ✗ 替换为带体积坐标的圣诞树粒子模型与 3D 视角控件
+    ✗ 本版不启用色彩：以灰度墨点 + 透视明暗呈现体积
+    拖拽旋转、滚轮缩放；模型区与 christmas-tree-3d-model.js 保持一致。
+-->
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>针雪螺旋 3D · 无色泥稿</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.7.0/p5.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&family=Lora:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        /* Anthropic Brand Colors */
+        :root {
+            --anthropic-dark: #141413;
+            --anthropic-light: #faf9f5;
+            --anthropic-mid-gray: #b0aea5;
+            --anthropic-light-gray: #e8e6dc;
+            --anthropic-orange: #d97757;
+            --anthropic-blue: #6a9bcc;
+            --anthropic-green: #788c5d;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, var(--anthropic-light) 0%, #f5f3ee 100%);
+            min-height: 100vh;
+            color: var(--anthropic-dark);
+        }
+
+        .container {
+            display: flex;
+            min-height: 100vh;
+            padding: 20px;
+            gap: 20px;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 320px;
+            flex-shrink: 0;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(20, 20, 19, 0.1);
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        .sidebar h1 {
+            font-family: 'Lora', serif;
+            font-size: 24px;
+            font-weight: 500;
+            color: var(--anthropic-dark);
+            margin-bottom: 8px;
+        }
+
+        .sidebar .subtitle {
+            color: var(--anthropic-mid-gray);
+            font-size: 14px;
+            margin-bottom: 32px;
+            line-height: 1.4;
+        }
+
+        /* Control Sections */
+        .control-section {
+            margin-bottom: 32px;
+        }
+
+        .control-section h3 {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--anthropic-dark);
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .control-section h3::before {
+            content: '•';
+            color: var(--anthropic-orange);
+            font-weight: bold;
+        }
+
+        /* Seed Controls */
+        .seed-input {
+            width: 100%;
+            background: var(--anthropic-light);
+            padding: 12px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            margin-bottom: 12px;
+            border: 1px solid var(--anthropic-light-gray);
+            text-align: center;
+        }
+
+        .seed-input:focus {
+            outline: none;
+            border-color: var(--anthropic-orange);
+            box-shadow: 0 0 0 2px rgba(217, 119, 87, 0.1);
+            background: white;
+        }
+
+        .seed-controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .regen-button {
+            margin-bottom: 0;
+        }
+
+        /* Parameter Controls */
+        .control-group {
+            margin-bottom: 20px;
+        }
+
+        .control-group label {
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--anthropic-dark);
+            margin-bottom: 8px;
+        }
+
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .slider-container input[type="range"] {
+            flex: 1;
+            height: 4px;
+            background: var(--anthropic-light-gray);
+            border-radius: 2px;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        .slider-container input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            background: var(--anthropic-orange);
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .slider-container input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.1);
+            background: #c86641;
+        }
+
+        .slider-container input[type="range"]::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            background: var(--anthropic-orange);
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .value-display {
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            color: var(--anthropic-mid-gray);
+            min-width: 60px;
+            text-align: right;
+        }
+
+        /* Layer Toggles */
+        .layer-list {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px 12px;
+        }
+
+        .layer-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            color: var(--anthropic-dark);
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .layer-item input[type="checkbox"] {
+            accent-color: var(--anthropic-orange);
+            cursor: pointer;
+        }
+
+        .model-stats {
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            color: var(--anthropic-mid-gray);
+            line-height: 1.7;
+            margin-top: -8px;
+        }
+
+        /* Buttons */
+        .button {
+            background: var(--anthropic-orange);
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            width: 100%;
+        }
+
+        .button:hover {
+            background: #c86641;
+            transform: translateY(-1px);
+        }
+
+        .button:active {
+            transform: translateY(0);
+        }
+
+        .button.secondary {
+            background: var(--anthropic-blue);
+        }
+
+        .button.secondary:hover {
+            background: #5a8bb8;
+        }
+
+        .button.tertiary {
+            background: var(--anthropic-green);
+        }
+
+        .button.tertiary:hover {
+            background: #6b7b52;
+        }
+
+        .button-row {
+            display: flex;
+            gap: 8px;
+        }
+
+        .button-row .button {
+            flex: 1;
+        }
+
+        .action-row {
+            margin-top: 8px;
+        }
+
+        /* Canvas Area */
+        .canvas-area {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 0;
+        }
+
+        #canvas-container {
+            width: 100%;
+            max-width: 1000px;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 20px 40px rgba(20, 20, 19, 0.1);
+            background: white;
+            cursor: grab;
+        }
+
+        #canvas-container:active {
+            cursor: grabbing;
+        }
+
+        #canvas-container canvas {
+            display: block;
+            width: 100% !important;
+            height: auto !important;
+        }
+
+        /* Loading State */
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            color: var(--anthropic-mid-gray);
+            min-height: 480px;
+        }
+
+        /* Responsive - Stack on mobile */
+        @media (max-width: 600px) {
+            .container {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+            }
+
+            .canvas-area {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Control Sidebar -->
+        <div class="sidebar">
+            <h1>针雪螺旋 3D</h1>
+            <div class="subtitle">阶段一 · 无色泥稿：拖拽旋转，滚轮缩放</div>
+
+            <!-- Seed Section -->
+            <div class="control-section">
+                <h3>种子</h3>
+                <input type="number" id="seed-input" class="seed-input" value="20251225" onchange="updateSeed()">
+                <div class="seed-controls">
+                    <button class="button secondary" onclick="previousSeed()">← 上一个</button>
+                    <button class="button secondary" onclick="nextSeed()">下一个 →</button>
+                </div>
+                <button class="button tertiary regen-button" onclick="randomSeedAndUpdate()">↻ 随机</button>
+            </div>
+
+            <!-- Parameters Section -->
+            <div class="control-section">
+                <h3>参数</h3>
+
+                <div class="control-group">
+                    <label>针叶密度</label>
+                    <div class="slider-container">
+                        <input type="range" id="density" min="6000" max="24000" step="1000" value="13000" oninput="updateParam('density', this.value)">
+                        <span class="value-display" id="density-value">13000</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>层叠数量</label>
+                    <div class="slider-container">
+                        <input type="range" id="tiers" min="3" max="8" step="1" value="6" oninput="updateParam('tiers', this.value)">
+                        <span class="value-display" id="tiers-value">6</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>装饰球数量</label>
+                    <div class="slider-container">
+                        <input type="range" id="ornaments" min="0" max="200" step="4" value="120" oninput="updateParam('ornaments', this.value)">
+                        <span class="value-display" id="ornaments-value">120</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>灯串圈数</label>
+                    <div class="slider-container">
+                        <input type="range" id="lightTurns" min="2" max="24" step="1" value="11" oninput="updateParam('lightTurns', this.value)">
+                        <span class="value-display" id="lightTurns-value">11</span>
+                    </div>
+                </div>
+
+                <div class="model-stats" id="model-stats">—</div>
+            </div>
+
+            <!-- Camera Section -->
+            <div class="control-section">
+                <h3>视角</h3>
+
+                <div class="control-group">
+                    <label>旋转速度</label>
+                    <div class="slider-container">
+                        <input type="range" id="spin" min="0" max="1" step="0.05" value="0.3" oninput="updateParam('spin', this.value)">
+                        <span class="value-display" id="spin-value">0.30</span>
+                    </div>
+                </div>
+
+                <label class="layer-item">
+                    <input type="checkbox" id="auto-rotate" checked onchange="toggleAutoRotate(this.checked)">
+                    自动旋转
+                </label>
+            </div>
+
+            <!-- Layer Visibility -->
+            <div class="control-section">
+                <h3>图层</h3>
+                <div class="layer-list">
+                    <label class="layer-item"><input type="checkbox" id="layer-ground" checked onchange="toggleLayer('ground', this.checked)">雪堆</label>
+                    <label class="layer-item"><input type="checkbox" id="layer-trunk" checked onchange="toggleLayer('trunk', this.checked)">树干</label>
+                    <label class="layer-item"><input type="checkbox" id="layer-foliage" checked onchange="toggleLayer('foliage', this.checked)">针叶</label>
+                    <label class="layer-item"><input type="checkbox" id="layer-light" checked onchange="toggleLayer('light', this.checked)">灯串</label>
+                    <label class="layer-item"><input type="checkbox" id="layer-ornament" checked onchange="toggleLayer('ornament', this.checked)">装饰球</label>
+                    <label class="layer-item"><input type="checkbox" id="layer-star" checked onchange="toggleLayer('star', this.checked)">顶星</label>
+                </div>
+            </div>
+
+            <!-- Actions Section -->
+            <div class="control-section">
+                <h3>操作</h3>
+                <button class="button regen-button" onclick="regenerate()">重新生成</button>
+                <div class="button-row action-row">
+                    <button class="button secondary" onclick="resetParameters()">重置</button>
+                    <button class="button tertiary" onclick="downloadPNG()">下载 PNG</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Canvas Area -->
+        <div class="canvas-area">
+            <div id="canvas-container">
+                <div class="loading">正在构建 3D 粒子模型...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         模型区：与 christmas-tree-3d-model.js 一致（仅生成数据，不负责绘制）
+         ═══════════════════════════════════════════════════════════════════ -->
+    <script>
+    (function (root, factory) {
+      if (typeof module === 'object' && module.exports) {
+        module.exports = factory();
+      } else {
+        root.ChristmasTree3D = factory();
+      }
+    })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+      'use strict';
+
+      const TAU = Math.PI * 2;
+      const GOLDEN_ANGLE = 2.399963229728653;
+      const MODEL_VERSION = 'needle-snow-helix-3d/1.0';
+
+      const LAYERS = ['ground', 'trunk', 'foliage', 'light', 'ornament', 'star'];
+
+      const PALETTES = {
+        foliage: ['#0c2618', '#11341f', '#174527', '#1f552f', '#296439', '#357443'],
+        tips: ['#8fae6a', '#c9b46b'],
+        ornaments: ['#c4472f', '#e2a63f', '#f0e2c6', '#7d9fc0', '#a8452f', '#d8d2bd'],
+        lights: ['#ffe3a3', '#ffcf72'],
+        star: ['#f7d06a', '#ffe9a8'],
+        trunk: ['#3b2a1c', '#4a3524', '#5a4330'],
+        ground: ['#dbe4ec', '#e6ecf1', '#eef3f7']
+      };
+
+      const DEFAULT_PARAMS = {
+        seed: 20251225,
+        world: {
+          baseY: 78,
+          height: 820,
+          baseRadius: 332,
+          tiers: 6,
+          tierSpread: 0.66,
+          radiusPower: 1.15
+        },
+        foliage: {
+          particles: 13000,
+          spiralTurns: 9,
+          jitter: 0.04,
+          tipChance: 0.05,
+          shellRatio: 0.62
+        },
+        ornaments: {
+          count: 120,
+          minSize: 7,
+          maxSize: 14,
+          minGap: 30
+        },
+        lights: {
+          count: 220,
+          size: 3.4,
+          turns: 11
+        },
+        star: {
+          points: 5,
+          radius: 82,
+          particles: 760,
+          thickness: 10,
+          gap: 56
+        },
+        trunk: {
+          radius: 34,
+          particles: 320,
+          height: 96
+        },
+        ground: {
+          particles: 1200,
+          radius: 305,
+          height: 14
+        },
+        palette: PALETTES
+      };
+
+      function createRandom(seed) {
+        let a = seed >>> 0;
+        return function () {
+          a = (a + 0x6d2b79f5) >>> 0;
+          let t = a;
+          t = Math.imul(t ^ (t >>> 15), t | 1);
+          t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function clamp(v, lo, hi) {
+        return v < lo ? lo : v > hi ? hi : v;
+      }
+
+      function lerp(a, b, t) {
+        return a + (b - a) * t;
+      }
+
+      function pick(rnd, arr) {
+        return arr[Math.floor(rnd() * arr.length) % arr.length];
+      }
+
+      function isPlainObject(v) {
+        return v && typeof v === 'object' && !Array.isArray(v);
+      }
+
+      function mergeParams(base, override) {
+        const out = {};
+        Object.keys(base).forEach(function (key) {
+          const b = base[key];
+          out[key] = isPlainObject(b) ? mergeParams(b, {}) : b;
+        });
+        if (isPlainObject(override)) {
+          Object.keys(override).forEach(function (key) {
+            if (isPlainObject(out[key]) && isPlainObject(override[key])) {
+              out[key] = mergeParams(out[key], override[key]);
+            } else {
+              out[key] = override[key];
+            }
+          });
+        }
+        return out;
+      }
+
+      function buildTiers(world) {
+        const tiers = [];
+        for (let k = 0; k < world.tiers; k++) {
+          tiers.push({
+            index: k,
+            uTop: k / world.tiers,
+            uBottom: (k + 1) / world.tiers,
+            rBottom: world.baseRadius * Math.pow((k + 1) / world.tiers, world.radiusPower)
+          });
+        }
+        return tiers;
+      }
+
+      function surfaceRadius(tiers, u, world) {
+        const k = clamp(Math.floor(u * tiers.length), 0, tiers.length - 1);
+        const tier = tiers[k];
+        const v = clamp((u - tier.uTop) / (tier.uBottom - tier.uTop), 0, 1);
+        return tier.rBottom * (world.tierSpread + (1 - world.tierSpread) * Math.pow(v, 0.85));
+      }
+
+      function heightAt(world, u) {
+        return world.baseY + (1 - u) * world.height;
+      }
+
+      function addGround(out, params, rnd) {
+        const ground = params.ground;
+        for (let i = 0; i < ground.particles; i++) {
+          const ang = rnd() * TAU;
+          const rad = Math.sqrt(rnd()) * ground.radius;
+          const dome = Math.pow(1 - rad / ground.radius, 1.5);
+          out.push({
+            x: Math.cos(ang) * rad,
+            y: dome * ground.height * (0.35 + 0.65 * rnd()) - 2,
+            z: Math.sin(ang) * rad,
+            size: 1.6 + rnd() * 2,
+            color: pick(rnd, PALETTES.ground),
+            layer: 'ground',
+            phase: 0
+          });
+        }
+      }
+
+      function addTrunk(out, params, rnd) {
+        const trunk = params.trunk;
+        for (let i = 0; i < trunk.particles; i++) {
+          const ang = rnd() * TAU;
+          const r = trunk.radius * Math.sqrt(rnd());
+          out.push({
+            x: Math.cos(ang) * r,
+            y: rnd() * trunk.height,
+            z: Math.sin(ang) * r,
+            size: 2 + rnd() * 1.6,
+            color: pick(rnd, PALETTES.trunk),
+            layer: 'trunk',
+            phase: 0
+          });
+        }
+      }
+
+      function addFoliage(out, params, rnd, tiers) {
+        const world = params.world;
+        const foliage = params.foliage;
+        const totalWeight = tiers.reduce(function (s, t) {
+          return s + t.rBottom;
+        }, 0);
+
+        tiers.forEach(function (tier) {
+          const share = Math.max(1, Math.round(foliage.particles * (tier.rBottom / totalWeight)));
+          for (let i = 0; i < share; i++) {
+            const v = Math.pow(rnd(), 0.62);
+            const u = tier.uTop + v * (tier.uBottom - tier.uTop);
+            const rMax = tier.rBottom * (world.tierSpread + (1 - world.tierSpread) * Math.pow(v, 0.85));
+            const baseTheta = i * GOLDEN_ANGLE + tier.index * 1.7 + u * foliage.spiralTurns * TAU;
+
+            let r;
+            let theta;
+            if (rnd() < foliage.shellRatio) {
+              theta = baseTheta + (rnd() - 0.5) * foliage.jitter * TAU;
+              r = rMax * (0.86 + rnd() * 0.14);
+            } else {
+              theta = rnd() * TAU;
+              r = rMax * Math.sqrt(rnd());
+            }
+
+            let size = (1.8 + rnd() * 2.2) * (0.7 + 0.3 * rnd());
+            let color = pick(rnd, PALETTES.foliage);
+            if (v > 0.8 && rnd() < foliage.tipChance) {
+              color = pick(rnd, PALETTES.tips);
+              size += 0.8;
+            }
+
+            out.push({
+              x: Math.cos(theta) * r,
+              y: heightAt(world, u) - Math.pow(v, 6) * 14 + (rnd() - 0.5) * 3,
+              z: Math.sin(theta) * r,
+              size: size,
+              color: color,
+              layer: 'foliage',
+              phase: 0
+            });
+          }
+        });
+      }
+
+      function addLights(out, params, rnd, tiers) {
+        const world = params.world;
+        const lights = params.lights;
+        const phase0 = rnd() * TAU;
+        for (let i = 0; i < lights.count; i++) {
+          const t = (i + 0.5) / lights.count;
+          const u = 0.035 + 0.915 * t;
+          const theta = phase0 + t * lights.turns * TAU + (rnd() - 0.5) * 0.25;
+          const r = surfaceRadius(tiers, u, world) * 1.03;
+          out.push({
+            x: Math.cos(theta) * r,
+            y: heightAt(world, u) - 2,
+            z: Math.sin(theta) * r,
+            size: lights.size * (0.8 + 0.4 * rnd()),
+            color: pick(rnd, PALETTES.lights),
+            layer: 'light',
+            phase: rnd() * TAU
+          });
+        }
+      }
+
+      function addOrnaments(out, params, rnd, tiers) {
+        const world = params.world;
+        const orn = params.ornaments;
+        const placed = [];
+        const totalWeight = tiers.reduce(function (s, t) {
+          return s + t.rBottom;
+        }, 0);
+        let attempts = 0;
+        const maxAttempts = Math.max(1, orn.count) * 60;
+
+        while (placed.length < orn.count && attempts < maxAttempts) {
+          attempts++;
+          let acc = rnd() * totalWeight;
+          let tier = tiers[tiers.length - 1];
+          for (let k = 0; k < tiers.length; k++) {
+            acc -= tiers[k].rBottom;
+            if (acc <= 0) {
+              tier = tiers[k];
+              break;
+            }
+          }
+          const v = 0.35 + rnd() * 0.6;
+          const u = tier.uTop + v * (tier.uBottom - tier.uTop);
+          const theta = rnd() * TAU;
+          const r = surfaceRadius(tiers, u, world) + 2;
+          const x = Math.cos(theta) * r;
+          const y = heightAt(world, u);
+          const z = Math.sin(theta) * r;
+
+          let tooClose = false;
+          for (let j = 0; j < placed.length; j++) {
+            const dx = placed[j].x - x;
+            const dy = placed[j].y - y;
+            const dz = placed[j].z - z;
+            if (dx * dx + dy * dy + dz * dz < orn.minGap * orn.minGap) {
+              tooClose = true;
+              break;
+            }
+          }
+          if (tooClose) continue;
+
+          placed.push({ x: x, y: y, z: z });
+          out.push({
+            x: x,
+            y: y,
+            z: z,
+            size: lerp(orn.minSize, orn.maxSize, rnd()),
+            color: pick(rnd, PALETTES.ornaments),
+            layer: 'ornament',
+            phase: rnd() * TAU
+          });
+        }
+      }
+
+      function pointInPolygon(px, py, poly) {
+        let inside = false;
+        for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+          const xi = poly[i].x;
+          const yi = poly[i].y;
+          const xj = poly[j].x;
+          const yj = poly[j].y;
+          if ((yi > py) !== (yj > py) && px < ((xj - xi) * (py - yi)) / (yj - yi) + xi) {
+            inside = !inside;
+          }
+        }
+        return inside;
+      }
+
+      function addStar(out, params, rnd) {
+        const world = params.world;
+        const star = params.star;
+        const cy = world.baseY + world.height + star.gap;
+
+        const poly = [];
+        for (let i = 0; i < star.points * 2; i++) {
+          const ang = Math.PI / 2 + i * (Math.PI / star.points);
+          const rad = i % 2 === 0 ? star.radius : star.radius * 0.4;
+          poly.push({ x: Math.cos(ang) * rad, y: Math.sin(ang) * rad });
+        }
+
+        const outlineCount = Math.round(star.particles * 0.55);
+        const perEdge = Math.max(1, Math.floor(outlineCount / poly.length));
+        for (let e = 0; e < poly.length; e++) {
+          const a = poly[e];
+          const b = poly[(e + 1) % poly.length];
+          for (let i = 0; i < perEdge; i++) {
+            const t = rnd();
+            out.push({
+              x: lerp(a.x, b.x, t) + (rnd() - 0.5) * 1.8,
+              y: cy + lerp(a.y, b.y, t) + (rnd() - 0.5) * 1.8,
+              z: (rnd() - 0.5) * star.thickness,
+              size: 1.8 + rnd() * 1.8,
+              color: pick(rnd, PALETTES.star),
+              layer: 'star',
+              phase: rnd() * TAU
+            });
+          }
+        }
+
+        const fillCount = Math.max(0, star.particles - perEdge * poly.length);
+        let filled = 0;
+        let tries = 0;
+        while (filled < fillCount && tries < fillCount * 40) {
+          tries++;
+          const lx = (rnd() * 2 - 1) * star.radius;
+          const ly = (rnd() * 2 - 1) * star.radius;
+          if (!pointInPolygon(lx, ly, poly)) continue;
+          out.push({
+            x: lx,
+            y: cy + ly,
+            z: (rnd() - 0.5) * star.thickness,
+            size: 1.6 + rnd() * 2,
+            color: pick(rnd, PALETTES.star),
+            layer: 'star',
+            phase: rnd() * TAU
+          });
+          filled++;
+        }
+      }
+
+      function buildModel(userParams) {
+        const params = mergeParams(DEFAULT_PARAMS, userParams || {});
+        const rnd = createRandom(params.seed);
+        const tiers = buildTiers(params.world);
+        const particles = [];
+
+        addGround(particles, params, rnd);
+        addTrunk(particles, params, rnd);
+        addFoliage(particles, params, rnd, tiers);
+        addLights(particles, params, rnd, tiers);
+        addOrnaments(particles, params, rnd, tiers);
+        addStar(particles, params, rnd);
+
+        const counts = {};
+        LAYERS.forEach(function (layer) {
+          counts[layer] = 0;
+        });
+        const bounds = { minX: Infinity, minY: Infinity, minZ: Infinity, maxX: -Infinity, maxY: -Infinity, maxZ: -Infinity };
+        particles.forEach(function (p) {
+          counts[p.layer] += 1;
+          bounds.minX = Math.min(bounds.minX, p.x);
+          bounds.maxX = Math.max(bounds.maxX, p.x);
+          bounds.minY = Math.min(bounds.minY, p.y);
+          bounds.maxY = Math.max(bounds.maxY, p.y);
+          bounds.minZ = Math.min(bounds.minZ, p.z);
+          bounds.maxZ = Math.max(bounds.maxZ, p.z);
+        });
+        Object.keys(bounds).forEach(function (k) {
+          bounds[k] = Math.round(bounds[k] * 100) / 100;
+        });
+
+        return {
+          version: MODEL_VERSION,
+          seed: params.seed,
+          params: params,
+          geometry: { tiers: tiers, height: params.world.height, baseY: params.world.baseY },
+          particles: particles,
+          counts: counts,
+          bounds: bounds,
+          palette: params.palette
+        };
+      }
+
+      function validateModel(model) {
+        const errors = [];
+        if (!model || !Array.isArray(model.particles) || model.particles.length === 0) {
+          return { ok: false, errors: ['模型为空或没有粒子'] };
+        }
+        const b = model.bounds;
+
+        for (let i = 0; i < model.particles.length; i++) {
+          const p = model.particles[i];
+          if (!Number.isFinite(p.x) || !Number.isFinite(p.y) || !Number.isFinite(p.z)) {
+            errors.push('第 ' + i + ' 个粒子坐标非有限值');
+            break;
+          }
+          if (!(p.size > 0)) {
+            errors.push('第 ' + i + ' 个粒子尺寸无效');
+            break;
+          }
+          if (!/^#[0-9a-f]{6}$/i.test(p.color)) {
+            errors.push('第 ' + i + ' 个粒子颜色格式错误：' + p.color);
+            break;
+          }
+        }
+
+        const counted = LAYERS.reduce(function (sum, layer) {
+          return sum + (model.counts[layer] || 0);
+        }, 0);
+        if (counted !== model.particles.length) {
+          errors.push('图层计数与粒子总数不一致');
+        }
+        if (Math.abs(b.minX) > 420 || Math.abs(b.maxX) > 420 || Math.abs(b.minZ) > 420 || Math.abs(b.maxZ) > 420) {
+          errors.push('水平范围超出预期');
+        }
+        if (b.minY < -30 || b.maxY > 1120) {
+          errors.push('高度范围超出预期');
+        }
+
+        return { ok: errors.length === 0, errors: errors };
+      }
+
+      function describeModel(model) {
+        const lines = [];
+        lines.push('3D 模型 ' + model.version + ' · seed ' + model.seed);
+        lines.push('粒子总数 ' + model.particles.length);
+        LAYERS.forEach(function (layer) {
+          lines.push('  ' + layer.padEnd(9, ' ') + model.counts[layer]);
+        });
+        lines.push(
+          '包围盒 x[' + model.bounds.minX + ', ' + model.bounds.maxX + '] ' +
+          'y[' + model.bounds.minY + ', ' + model.bounds.maxY + '] ' +
+          'z[' + model.bounds.minZ + ', ' + model.bounds.maxZ + ']'
+        );
+        return lines.join('\n');
+      }
+
+      return {
+        MODEL_VERSION: MODEL_VERSION,
+        LAYERS: LAYERS,
+        PALETTES: PALETTES,
+        DEFAULT_PARAMS: DEFAULT_PARAMS,
+        GOLDEN_ANGLE: GOLDEN_ANGLE,
+        createRandom: createRandom,
+        buildModel: buildModel,
+        validateModel: validateModel,
+        describeModel: describeModel
+      };
+    });
+    </script>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         渲染区：软件透视 + 逐帧深度排序，无色墨点呈现体积
+         ═══════════════════════════════════════════════════════════════════ -->
+    <script>
+    const TAU_R = Math.PI * 2;
+    const PAPER = [250, 249, 245];
+
+    const state = {
+      seed: 20251225,
+      density: 13000,
+      tiers: 6,
+      ornaments: 120,
+      lightTurns: 11,
+      spin: 0.3,
+      autoRotate: true,
+      layers: { ground: true, trunk: true, foliage: true, light: true, ornament: true, star: true }
+    };
+    const DEFAULTS = JSON.parse(JSON.stringify(state));
+
+    const view = {
+      yaw: 0.6,
+      pitch: 0.12,
+      dist: 2500,
+      focal: 1850,
+      pivotY: 470,
+      cx: 600,
+      cy: 600
+    };
+
+    let model = null;
+    let projX;
+    let projY;
+    let projS;
+    let projD;
+    let order;
+    let foliageStyles = [];
+    let dirty = true;
+    let rebuildTimer = null;
+
+    function setup() {
+      const canvas = createCanvas(1200, 1200);
+      canvas.parent('canvas-container');
+      document.querySelector('.loading').style.display = 'none';
+      buildFoliageStyles();
+      syncUI();
+      rebuild();
+    }
+
+    function draw() {
+      if (state.autoRotate) {
+        const dt = Math.min(deltaTime, 50) / 1000;
+        view.yaw += state.spin * dt;
+        dirty = true;
+      }
+      if (dirty) {
+        renderScene();
+        dirty = false;
+      }
+    }
+
+    function buildFoliageStyles() {
+      foliageStyles = [];
+      for (let i = 0; i < 40; i++) {
+        const t = i / 39;
+        const g = Math.round(212 - 188 * Math.pow(t, 1.05));
+        const a = (0.5 + 0.5 * t).toFixed(2);
+        foliageStyles.push('rgba(' + g + ',' + g + ',' + Math.max(0, g - 2) + ',' + a + ')');
+      }
+    }
+
+    function viewParams() {
+      return {
+        seed: state.seed,
+        world: { tiers: state.tiers },
+        foliage: { particles: state.density },
+        ornaments: { count: state.ornaments },
+        lights: { turns: state.lightTurns }
+      };
+    }
+
+    function rebuild() {
+      model = ChristmasTree3D.buildModel(viewParams());
+      const check = ChristmasTree3D.validateModel(model);
+      if (!check.ok) console.warn('模型校验未通过：', check.errors);
+
+      const n = model.particles.length;
+      projX = new Float32Array(n);
+      projY = new Float32Array(n);
+      projS = new Float32Array(n);
+      projD = new Float32Array(n);
+      order = new Array(n);
+      for (let i = 0; i < n; i++) order[i] = i;
+
+      updateStats();
+      dirty = true;
+    }
+
+    function renderScene() {
+      background(PAPER);
+      const ctx = drawingContext;
+      const n = model.particles.length;
+      const cosY = Math.cos(view.yaw);
+      const sinY = Math.sin(view.yaw);
+      const cosP = Math.cos(view.pitch);
+      const sinP = Math.sin(view.pitch);
+      let minD = Infinity;
+      let maxD = -Infinity;
+
+      for (let i = 0; i < n; i++) {
+        const p = model.particles[i];
+        const x1 = p.x * cosY + p.z * sinY;
+        const z1 = -p.x * sinY + p.z * cosY;
+        const y0 = p.y - view.pivotY;
+        const y2 = y0 * cosP - z1 * sinP;
+        const z2 = y0 * sinP + z1 * cosP;
+        const d = z2 + view.dist;
+        projX[i] = x1;
+        projY[i] = y2;
+        projD[i] = d;
+        projS[i] = view.focal / (d > 1 ? d : 1);
+        if (d < minD) minD = d;
+        if (d > maxD) maxD = d;
+      }
+
+      // 远 → 近
+      order.sort(function (a, b) {
+        return projD[b] - projD[a];
+      });
+
+      const span = Math.max(1, maxD - minD);
+      for (let k = 0; k < n; k++) {
+        const i = order[k];
+        const p = model.particles[i];
+        if (!state.layers[p.layer]) continue;
+        const d = projD[i];
+        if (d < 80) continue;
+        const sx = view.cx + projX[i] * projS[i];
+        const sy = view.cy - projY[i] * projS[i];
+        if (sx < -20 || sx > 1220 || sy < -20 || sy > 1220) continue;
+        drawParticle(ctx, p, sx, sy, projS[i], 1 - (d - minD) / span);
+      }
+    }
+
+    // 无色渲染：深度越近，墨色越深、点越大
+    function drawParticle(ctx, p, sx, sy, s, t) {
+      if (p.layer === 'foliage') {
+        const idx = Math.min(foliageStyles.length - 1, Math.max(0, Math.floor(t * foliageStyles.length)));
+        ctx.fillStyle = foliageStyles[idx];
+        ctx.beginPath();
+        ctx.arc(sx, sy, Math.max(0.45, p.size * s * 1.5), 0, TAU_R);
+        ctx.fill();
+
+      } else if (p.layer === 'ground') {
+        const g = Math.round(232 - 34 * t);
+        ctx.fillStyle = 'rgba(' + g + ',' + g + ',' + (g + 3) + ',0.85)';
+        ctx.beginPath();
+        ctx.arc(sx, sy, Math.max(0.4, p.size * s), 0, TAU_R);
+        ctx.fill();
+
+      } else if (p.layer === 'trunk') {
+        const g = Math.round(122 - 88 * t);
+        ctx.fillStyle = 'rgb(' + g + ',' + Math.max(0, g - 2) + ',' + Math.max(0, g - 5) + ')';
+        ctx.beginPath();
+        ctx.arc(sx, sy, Math.max(0.45, p.size * s * 1.2), 0, TAU_R);
+        ctx.fill();
+
+      } else if (p.layer === 'ornament') {
+        ctx.strokeStyle = 'rgba(68,66,62,0.9)';
+        ctx.lineWidth = Math.max(1, p.size * s * 0.18);
+        ctx.beginPath();
+        ctx.arc(sx, sy, Math.max(1, p.size * s * 0.45), 0, TAU_R);
+        ctx.stroke();
+
+      } else if (p.layer === 'light') {
+        ctx.fillStyle = 'rgba(253,252,246,0.95)';
+        ctx.beginPath();
+        ctx.arc(sx, sy, Math.max(0.8, p.size * s), 0, TAU_R);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(150,147,140,0.35)';
+        ctx.lineWidth = 0.6;
+        ctx.beginPath();
+        ctx.arc(sx, sy, Math.max(1.2, p.size * s * 1.9), 0, TAU_R);
+        ctx.stroke();
+
+      } else {
+        ctx.fillStyle = 'rgba(255,254,248,0.95)';
+        ctx.beginPath();
+        ctx.arc(sx, sy, Math.max(0.7, p.size * s * 1.15), 0, TAU_R);
+        ctx.fill();
+      }
+    }
+
+    function updateStats() {
+      const c = model.counts;
+      document.getElementById('model-stats').textContent =
+        '粒子 ' + model.particles.length +
+        ' · 叶 ' + c.foliage +
+        ' · 灯 ' + c.light +
+        ' · 球 ' + c.ornament +
+        ' · 星 ' + c.star;
+    }
+
+    function scheduleRebuild() {
+      clearTimeout(rebuildTimer);
+      rebuildTimer = setTimeout(rebuild, 120);
+    }
+
+    function updateParam(name, raw) {
+      state[name] = parseFloat(raw);
+      const display = document.getElementById(name + '-value');
+      if (display) {
+        display.textContent = name === 'spin'
+          ? Number(state[name]).toFixed(2)
+          : String(Math.round(state[name]));
+      }
+      scheduleRebuild();
+    }
+
+    function setSeed(value) {
+      state.seed = Math.max(0, Math.floor(value));
+      document.getElementById('seed-input').value = state.seed;
+      rebuild();
+    }
+
+    function updateSeed() {
+      const input = document.getElementById('seed-input');
+      const parsed = Math.floor(Number(input.value));
+      setSeed(Number.isFinite(parsed) ? parsed : DEFAULTS.seed);
+    }
+
+    function previousSeed() {
+      setSeed(state.seed - 1);
+    }
+
+    function nextSeed() {
+      setSeed(state.seed + 1);
+    }
+
+    function randomSeedAndUpdate() {
+      setSeed(Math.floor(Math.random() * 900000) + 100000);
+    }
+
+    function toggleLayer(layer, checked) {
+      state.layers[layer] = checked;
+      dirty = true;
+    }
+
+    function toggleAutoRotate(checked) {
+      state.autoRotate = checked;
+      dirty = true;
+    }
+
+    function regenerate() {
+      rebuild();
+    }
+
+    function resetParameters() {
+      state.seed = DEFAULTS.seed;
+      state.density = DEFAULTS.density;
+      state.tiers = DEFAULTS.tiers;
+      state.ornaments = DEFAULTS.ornaments;
+      state.lightTurns = DEFAULTS.lightTurns;
+      state.spin = DEFAULTS.spin;
+      state.autoRotate = DEFAULTS.autoRotate;
+      state.layers = Object.assign({}, DEFAULTS.layers);
+      view.yaw = 0.6;
+      view.pitch = 0.12;
+      view.dist = 2500;
+      syncUI();
+      rebuild();
+    }
+
+    function syncUI() {
+      const sliders = [
+        ['density', state.density, 0],
+        ['tiers', state.tiers, 0],
+        ['ornaments', state.ornaments, 0],
+        ['lightTurns', state.lightTurns, 0],
+        ['spin', state.spin, 2]
+      ];
+      sliders.forEach(function (item) {
+        const el = document.getElementById(item[0]);
+        if (!el) return;
+        el.value = item[1];
+        const display = document.getElementById(item[0] + '-value');
+        if (display) display.textContent = Number(item[1]).toFixed(item[2]);
+      });
+      document.getElementById('seed-input').value = state.seed;
+      document.getElementById('auto-rotate').checked = state.autoRotate;
+      Object.keys(state.layers).forEach(function (layer) {
+        const cb = document.getElementById('layer-' + layer);
+        if (cb) cb.checked = state.layers[layer];
+      });
+    }
+
+    function downloadPNG() {
+      saveCanvas('needle-snow-helix-3d-' + state.seed, 'png');
+    }
+
+    // ── 交互：拖拽旋转 / 滚轮缩放 ──
+    function mouseDragged() {
+      if (mouseX < 0 || mouseX > width || mouseY < 0 || mouseY > height) return;
+      view.yaw += (mouseX - pmouseX) * 0.008;
+      view.pitch = constrain(view.pitch + (mouseY - pmouseY) * 0.005, -0.9, 0.9);
+      dirty = true;
+      return false;
+    }
+
+    function mouseWheel(event) {
+      view.dist = constrain(view.dist + event.delta * 1.2, 1600, 4200);
+      dirty = true;
+      return false;
+    }
+
+    function touchMoved() {
+      view.yaw += (mouseX - pmouseX) * 0.008;
+      view.pitch = constrain(view.pitch + (mouseY - pmouseY) * 0.005, -0.9, 0.9);
+      dirty = true;
+      return false;
+    }
+    </script>
+</body>
+</html>

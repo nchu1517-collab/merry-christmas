@@ -1,0 +1,1129 @@
+<!DOCTYPE html>
+<!--
+    针雪螺旋 · Needle-Snow Helix — 阶段一：无色泥稿
+    基于 algorithmic-art 模板构建：
+    ✓ 保留整体布局 / Anthropic 品牌色与字体 / 种子导航 / 操作区
+    ✗ 替换为圣诞树粒子模型与对应的参数控件
+    ✗ 本版不启用色彩：全部以灰度墨点呈现结构
+    模型区与 christmas-tree-model.js 保持一致。
+-->
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>针雪螺旋 · 无色泥稿</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.7.0/p5.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&family=Lora:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        /* Anthropic Brand Colors */
+        :root {
+            --anthropic-dark: #141413;
+            --anthropic-light: #faf9f5;
+            --anthropic-mid-gray: #b0aea5;
+            --anthropic-light-gray: #e8e6dc;
+            --anthropic-orange: #d97757;
+            --anthropic-blue: #6a9bcc;
+            --anthropic-green: #788c5d;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, var(--anthropic-light) 0%, #f5f3ee 100%);
+            min-height: 100vh;
+            color: var(--anthropic-dark);
+        }
+
+        .container {
+            display: flex;
+            min-height: 100vh;
+            padding: 20px;
+            gap: 20px;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 320px;
+            flex-shrink: 0;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(20, 20, 19, 0.1);
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        .sidebar h1 {
+            font-family: 'Lora', serif;
+            font-size: 24px;
+            font-weight: 500;
+            color: var(--anthropic-dark);
+            margin-bottom: 8px;
+        }
+
+        .sidebar .subtitle {
+            color: var(--anthropic-mid-gray);
+            font-size: 14px;
+            margin-bottom: 32px;
+            line-height: 1.4;
+        }
+
+        /* Control Sections */
+        .control-section {
+            margin-bottom: 32px;
+        }
+
+        .control-section h3 {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--anthropic-dark);
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .control-section h3::before {
+            content: '•';
+            color: var(--anthropic-orange);
+            font-weight: bold;
+        }
+
+        /* Seed Controls */
+        .seed-input {
+            width: 100%;
+            background: var(--anthropic-light);
+            padding: 12px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            margin-bottom: 12px;
+            border: 1px solid var(--anthropic-light-gray);
+            text-align: center;
+        }
+
+        .seed-input:focus {
+            outline: none;
+            border-color: var(--anthropic-orange);
+            box-shadow: 0 0 0 2px rgba(217, 119, 87, 0.1);
+            background: white;
+        }
+
+        .seed-controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .regen-button {
+            margin-bottom: 0;
+        }
+
+        /* Parameter Controls */
+        .control-group {
+            margin-bottom: 20px;
+        }
+
+        .control-group label {
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--anthropic-dark);
+            margin-bottom: 8px;
+        }
+
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .slider-container input[type="range"] {
+            flex: 1;
+            height: 4px;
+            background: var(--anthropic-light-gray);
+            border-radius: 2px;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        .slider-container input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            background: var(--anthropic-orange);
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .slider-container input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.1);
+            background: #c86641;
+        }
+
+        .slider-container input[type="range"]::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            background: var(--anthropic-orange);
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .value-display {
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            color: var(--anthropic-mid-gray);
+            min-width: 60px;
+            text-align: right;
+        }
+
+        /* Layer Toggles */
+        .layer-list {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px 12px;
+        }
+
+        .layer-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            color: var(--anthropic-dark);
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .layer-item input[type="checkbox"] {
+            accent-color: var(--anthropic-orange);
+            cursor: pointer;
+        }
+
+        .model-stats {
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            color: var(--anthropic-mid-gray);
+            line-height: 1.7;
+            margin-top: -8px;
+        }
+
+        /* Buttons */
+        .button {
+            background: var(--anthropic-orange);
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            width: 100%;
+        }
+
+        .button:hover {
+            background: #c86641;
+            transform: translateY(-1px);
+        }
+
+        .button:active {
+            transform: translateY(0);
+        }
+
+        .button.secondary {
+            background: var(--anthropic-blue);
+        }
+
+        .button.secondary:hover {
+            background: #5a8bb8;
+        }
+
+        .button.tertiary {
+            background: var(--anthropic-green);
+        }
+
+        .button.tertiary:hover {
+            background: #6b7b52;
+        }
+
+        .button-row {
+            display: flex;
+            gap: 8px;
+        }
+
+        .button-row .button {
+            flex: 1;
+        }
+
+        .action-row {
+            margin-top: 8px;
+        }
+
+        /* Canvas Area */
+        .canvas-area {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 0;
+        }
+
+        #canvas-container {
+            width: 100%;
+            max-width: 1000px;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 20px 40px rgba(20, 20, 19, 0.1);
+            background: white;
+        }
+
+        #canvas-container canvas {
+            display: block;
+            width: 100% !important;
+            height: auto !important;
+        }
+
+        /* Loading State */
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            color: var(--anthropic-mid-gray);
+            min-height: 480px;
+        }
+
+        /* Responsive - Stack on mobile */
+        @media (max-width: 600px) {
+            .container {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+            }
+
+            .canvas-area {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Control Sidebar -->
+        <div class="sidebar">
+            <h1>针雪螺旋</h1>
+            <div class="subtitle">阶段一 · 无色泥稿：只验结构，不上色</div>
+
+            <!-- Seed Section -->
+            <div class="control-section">
+                <h3>种子</h3>
+                <input type="number" id="seed-input" class="seed-input" value="20251225" onchange="updateSeed()">
+                <div class="seed-controls">
+                    <button class="button secondary" onclick="previousSeed()">← 上一个</button>
+                    <button class="button secondary" onclick="nextSeed()">下一个 →</button>
+                </div>
+                <button class="button tertiary regen-button" onclick="randomSeedAndUpdate()">↻ 随机</button>
+            </div>
+
+            <!-- Parameters Section -->
+            <div class="control-section">
+                <h3>参数</h3>
+
+                <div class="control-group">
+                    <label>针叶密度</label>
+                    <div class="slider-container">
+                        <input type="range" id="foliageCount" min="4000" max="30000" step="1000" value="14000" oninput="updateParam('foliageCount', this.value)">
+                        <span class="value-display" id="foliageCount-value">14000</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>层叠数量</label>
+                    <div class="slider-container">
+                        <input type="range" id="tiers" min="3" max="8" step="1" value="6" oninput="updateParam('tiers', this.value)">
+                        <span class="value-display" id="tiers-value">6</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>针叶螺旋圈数</label>
+                    <div class="slider-container">
+                        <input type="range" id="spiralTurns" min="2" max="20" step="1" value="9" oninput="updateParam('spiralTurns', this.value)">
+                        <span class="value-display" id="spiralTurns-value">9</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>有机抖动</label>
+                    <div class="slider-container">
+                        <input type="range" id="jitter" min="0" max="0.1" step="0.005" value="0.04" oninput="updateParam('jitter', this.value)">
+                        <span class="value-display" id="jitter-value">0.040</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>装饰球数量</label>
+                    <div class="slider-container">
+                        <input type="range" id="ornaments" min="0" max="200" step="4" value="96" oninput="updateParam('ornaments', this.value)">
+                        <span class="value-display" id="ornaments-value">96</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label>灯串圈数</label>
+                    <div class="slider-container">
+                        <input type="range" id="lightTurns" min="2" max="24" step="1" value="11" oninput="updateParam('lightTurns', this.value)">
+                        <span class="value-display" id="lightTurns-value">11</span>
+                    </div>
+                </div>
+
+                <div class="model-stats" id="model-stats">—</div>
+            </div>
+
+            <!-- Layer Visibility -->
+            <div class="control-section">
+                <h3>图层</h3>
+                <div class="layer-list">
+                    <label class="layer-item"><input type="checkbox" id="layer-ground" checked onchange="toggleLayer('ground', this.checked)">雪堆</label>
+                    <label class="layer-item"><input type="checkbox" id="layer-trunk" checked onchange="toggleLayer('trunk', this.checked)">树干</label>
+                    <label class="layer-item"><input type="checkbox" id="layer-foliage" checked onchange="toggleLayer('foliage', this.checked)">针叶</label>
+                    <label class="layer-item"><input type="checkbox" id="layer-light" checked onchange="toggleLayer('light', this.checked)">灯串</label>
+                    <label class="layer-item"><input type="checkbox" id="layer-ornament" checked onchange="toggleLayer('ornament', this.checked)">装饰球</label>
+                    <label class="layer-item"><input type="checkbox" id="layer-star" checked onchange="toggleLayer('star', this.checked)">顶星</label>
+                </div>
+            </div>
+
+            <!-- Actions Section -->
+            <div class="control-section">
+                <h3>操作</h3>
+                <button class="button regen-button" onclick="regenerate()">重新生成</button>
+                <div class="button-row action-row">
+                    <button class="button secondary" onclick="resetParameters()">重置</button>
+                    <button class="button tertiary" onclick="downloadPNG()">下载 PNG</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Canvas Area -->
+        <div class="canvas-area">
+            <div id="canvas-container">
+                <div class="loading">正在构建粒子模型...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         模型区：与 christmas-tree-model.js 一致（仅生成数据，不负责绘制）
+         ═══════════════════════════════════════════════════════════════════ -->
+    <script>
+    (function (root, factory) {
+      if (typeof module === 'object' && module.exports) {
+        module.exports = factory();
+      } else {
+        root.ChristmasTreeModel = factory();
+      }
+    })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+      'use strict';
+
+      const TAU = Math.PI * 2;
+      const GOLDEN_ANGLE = 2.399963229728653; // 黄金角 ≈ 137.5°，保证粒子不结团
+      const MODEL_VERSION = 'needle-snow-helix/1.0';
+
+      const LAYERS = ['ground', 'trunk', 'foliage', 'light', 'ornament', 'star'];
+
+      // 调色板：由暗到亮，深度决定索引（本阶段渲染不启用，保留给上色阶段）
+      const PALETTES = {
+        foliage: ['#0c2618', '#11341f', '#174527', '#1f552f', '#296439', '#357443'],
+        tips: ['#8fae6a', '#c9b46b'],
+        ornaments: ['#c4472f', '#e2a63f', '#f0e2c6', '#7d9fc0', '#a8452f', '#d8d2bd'],
+        lights: ['#ffe3a3', '#ffcf72'],
+        star: ['#f7d06a', '#ffe9a8'],
+        trunk: ['#3b2a1c', '#4a3524', '#5a4330'],
+        ground: ['#dbe4ec', '#e6ecf1', '#eef3f7']
+      };
+
+      const DEFAULT_PARAMS = {
+        seed: 20251225,
+        canvas: { width: 1200, height: 1200 },
+        tree: {
+          cx: 600,
+          apexY: 170,
+          baseY: 990,
+          baseRadius: 332,
+          tiers: 6,
+          tierSpread: 0.66,
+          radiusPower: 1.15
+        },
+        foliage: {
+          particles: 14000,
+          spiralTurns: 9,
+          jitter: 0.04,
+          tipChance: 0.05
+        },
+        ornaments: {
+          count: 96,
+          minSize: 7,
+          maxSize: 15,
+          minGap: 26
+        },
+        lights: {
+          count: 180,
+          size: 3.2,
+          turns: 11
+        },
+        star: {
+          points: 5,
+          radius: 78,
+          particles: 420
+        },
+        trunk: {
+          radius: 34,
+          particles: 180,
+          height: 92
+        },
+        ground: {
+          particles: 720,
+          width: 480,
+          thickness: 44
+        },
+        palette: PALETTES
+      };
+
+      function createRandom(seed) {
+        let a = seed >>> 0;
+        return function () {
+          a = (a + 0x6d2b79f5) >>> 0;
+          let t = a;
+          t = Math.imul(t ^ (t >>> 15), t | 1);
+          t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function clamp(v, lo, hi) {
+        return v < lo ? lo : v > hi ? hi : v;
+      }
+
+      function lerp(a, b, t) {
+        return a + (b - a) * t;
+      }
+
+      function pick(rnd, arr) {
+        return arr[Math.floor(rnd() * arr.length) % arr.length];
+      }
+
+      function isPlainObject(v) {
+        return v && typeof v === 'object' && !Array.isArray(v);
+      }
+
+      function mergeParams(base, override) {
+        const out = {};
+        Object.keys(base).forEach(function (key) {
+          const b = base[key];
+          out[key] = isPlainObject(b) ? mergeParams(b, {}) : b;
+        });
+        if (isPlainObject(override)) {
+          Object.keys(override).forEach(function (key) {
+            if (isPlainObject(out[key]) && isPlainObject(override[key])) {
+              out[key] = mergeParams(out[key], override[key]);
+            } else {
+              out[key] = override[key];
+            }
+          });
+        }
+        return out;
+      }
+
+      function buildTiers(tree) {
+        const tiers = [];
+        for (let k = 0; k < tree.tiers; k++) {
+          tiers.push({
+            index: k,
+            uTop: k / tree.tiers,
+            uBottom: (k + 1) / tree.tiers,
+            rBottom: tree.baseRadius * Math.pow((k + 1) / tree.tiers, tree.radiusPower)
+          });
+        }
+        return tiers;
+      }
+
+      function surfaceRadius(tiers, u, tree) {
+        const k = clamp(Math.floor(u * tiers.length), 0, tiers.length - 1);
+        const tier = tiers[k];
+        const v = clamp((u - tier.uTop) / (tier.uBottom - tier.uTop), 0, 1);
+        return tier.rBottom * (tree.tierSpread + (1 - tree.tierSpread) * Math.pow(v, 0.85));
+      }
+
+      function foliageColor(rnd, near) {
+        const pal = PALETTES.foliage;
+        const idx = clamp(Math.floor(near * pal.length + (rnd() - 0.5) * 1.4), 0, pal.length - 1);
+        return pal[idx];
+      }
+
+      function addGround(out, params, rnd) {
+        const tree = params.tree;
+        const ground = params.ground;
+        for (let i = 0; i < ground.particles; i++) {
+          const ang = rnd() * TAU;
+          const rad = Math.sqrt(rnd());
+          const near = (Math.sin(ang) + 1) / 2;
+          out.push({
+            x: tree.cx + Math.cos(ang) * rad * ground.width * 0.5,
+            y: tree.baseY + 24 + Math.sin(ang) * rad * ground.thickness,
+            size: (1.6 + rnd() * 2) * (0.65 + 0.35 * near),
+            color: pick(rnd, PALETTES.ground),
+            depth: Math.sin(ang) * rad,
+            layer: 'ground',
+            phase: 0
+          });
+        }
+      }
+
+      function addTrunk(out, params, rnd) {
+        const tree = params.tree;
+        const trunk = params.trunk;
+        for (let i = 0; i < trunk.particles; i++) {
+          const theta = rnd() * TAU;
+          const near = (Math.sin(theta) + 1) / 2;
+          out.push({
+            x: tree.cx + Math.cos(theta) * trunk.radius * (0.9 + rnd() * 0.2),
+            y: tree.baseY - 8 + rnd() * trunk.height,
+            size: 2 + 1.6 * near,
+            color: pick(rnd, PALETTES.trunk),
+            depth: Math.sin(theta) * 0.8,
+            layer: 'trunk',
+            phase: 0
+          });
+        }
+      }
+
+      function addFoliage(out, params, rnd, tiers, treeHeight) {
+        const tree = params.tree;
+        const foliage = params.foliage;
+        const totalWeight = tiers.reduce(function (s, t) {
+          return s + t.rBottom;
+        }, 0);
+
+        tiers.forEach(function (tier) {
+          const share = Math.max(1, Math.round(foliage.particles * (tier.rBottom / totalWeight)));
+          for (let i = 0; i < share; i++) {
+            const v = Math.pow(rnd(), 0.62); // 偏向裙摆，让层底更密
+            const u = tier.uTop + v * (tier.uBottom - tier.uTop);
+            const rMax = tier.rBottom * (tree.tierSpread + (1 - tree.tierSpread) * Math.pow(v, 0.85));
+            const baseTheta = i * GOLDEN_ANGLE + tier.index * 1.7 + u * foliage.spiralTurns * TAU;
+
+            let dx;
+            let dz;
+            if (rnd() < 0.65) {
+              // 表面针叶：沿螺旋贴附锥面
+              const theta = baseTheta + (rnd() - 0.5) * foliage.jitter * TAU;
+              const rr = rMax * (0.86 + rnd() * 0.14);
+              dx = Math.cos(theta) * rr;
+              dz = Math.sin(theta);
+            } else {
+              // 体内针叶：填满投影面，撑起体量
+              const theta = rnd() * TAU;
+              const p = Math.sqrt(rnd());
+              dx = Math.cos(theta) * p * rMax;
+              dz = Math.sin(theta) * Math.sqrt(1 - p * p) * (rnd() < 0.5 ? 1 : -1);
+            }
+
+            const near = (dz + 1) / 2;
+            const wobble = 1 + (rnd() - 0.5) * 2 * foliage.jitter;
+            let size = (1.6 + rnd() * 2.0) * (0.62 + 0.38 * near);
+            let color = foliageColor(rnd, near);
+
+            if (v > 0.8 && rnd() < foliage.tipChance) {
+              color = pick(rnd, PALETTES.tips);
+              size += 0.9;
+            }
+
+            out.push({
+              x: tree.cx + dx * wobble,
+              y: tree.apexY + u * treeHeight + Math.pow(v, 6) * 14 + (rnd() - 0.5) * 3,
+              size: size,
+              color: color,
+              depth: dz,
+              layer: 'foliage',
+              phase: 0
+            });
+          }
+        });
+      }
+
+      function addLights(out, params, rnd, tiers, treeHeight) {
+        const tree = params.tree;
+        const lights = params.lights;
+        const phase0 = rnd() * TAU;
+        for (let i = 0; i < lights.count; i++) {
+          const t = (i + 0.5) / lights.count;
+          const u = 0.035 + 0.915 * t;
+          const theta = phase0 + t * lights.turns * TAU + (rnd() - 0.5) * 0.25;
+          const r = surfaceRadius(tiers, u, tree) * 1.03;
+          const depth = Math.sin(theta);
+          const near = (depth + 1) / 2;
+          out.push({
+            x: tree.cx + Math.cos(theta) * r,
+            y: tree.apexY + u * treeHeight - 2,
+            size: lights.size * (0.55 + 0.45 * near),
+            color: pick(rnd, PALETTES.lights),
+            depth: depth,
+            layer: 'light',
+            phase: rnd() * TAU
+          });
+        }
+      }
+
+      function addOrnaments(out, params, rnd, tiers, treeHeight) {
+        const tree = params.tree;
+        const orn = params.ornaments;
+        const placed = [];
+        const totalWeight = tiers.reduce(function (s, t) {
+          return s + t.rBottom;
+        }, 0);
+        let attempts = 0;
+        const maxAttempts = orn.count * 60;
+
+        while (placed.length < orn.count && attempts < maxAttempts) {
+          attempts++;
+          let acc = rnd() * totalWeight;
+          let tier = tiers[tiers.length - 1];
+          for (let k = 0; k < tiers.length; k++) {
+            acc -= tiers[k].rBottom;
+            if (acc <= 0) {
+              tier = tiers[k];
+              break;
+            }
+          }
+          const v = 0.4 + rnd() * 0.55;
+          const u = tier.uTop + v * (tier.uBottom - tier.uTop);
+          const theta = rnd() * TAU;
+          const r = surfaceRadius(tiers, u, tree) + 2;
+          const x = tree.cx + Math.cos(theta) * r;
+          const y = tree.apexY + u * treeHeight;
+          const depth = Math.sin(theta);
+
+          let tooClose = false;
+          const gap = orn.minGap * (0.75 + 0.25 * depth);
+          for (let j = 0; j < placed.length; j++) {
+            const dx = placed[j].x - x;
+            const dy = placed[j].y - y;
+            if (dx * dx + dy * dy < gap * gap) {
+              tooClose = true;
+              break;
+            }
+          }
+          if (tooClose) continue;
+
+          placed.push({ x: x, y: y });
+          const near = (depth + 1) / 2;
+          out.push({
+            x: x,
+            y: y,
+            size: lerp(orn.minSize, orn.maxSize, rnd()) * (0.6 + 0.4 * near),
+            color: pick(rnd, PALETTES.ornaments),
+            depth: depth,
+            layer: 'ornament',
+            phase: rnd() * TAU
+          });
+        }
+      }
+
+      function addStar(out, params, rnd) {
+        const star = params.star;
+        const cx = params.tree.cx;
+        const cy = params.tree.apexY - star.radius * 0.52;
+
+        const verts = [];
+        for (let i = 0; i < star.points * 2; i++) {
+          const ang = -Math.PI / 2 + i * (Math.PI / star.points);
+          const rad = i % 2 === 0 ? star.radius : star.radius * 0.42;
+          verts.push({ x: Math.cos(ang) * rad, y: Math.sin(ang) * rad });
+        }
+
+        const outlineCount = Math.round(star.particles * 0.72);
+        const perEdge = Math.max(1, Math.floor(outlineCount / verts.length));
+        for (let e = 0; e < verts.length; e++) {
+          const a = verts[e];
+          const b = verts[(e + 1) % verts.length];
+          for (let i = 0; i < perEdge; i++) {
+            const t = rnd();
+            out.push({
+              x: cx + lerp(a.x, b.x, t) + (rnd() - 0.5) * 2.4,
+              y: cy + lerp(a.y, b.y, t) + (rnd() - 0.5) * 2.4,
+              size: 1.6 + rnd() * 2.2,
+              color: pick(rnd, PALETTES.star),
+              depth: 0.6,
+              layer: 'star',
+              phase: rnd() * TAU
+            });
+          }
+        }
+
+        const glowCount = Math.max(0, star.particles - perEdge * verts.length);
+        for (let i = 0; i < glowCount; i++) {
+          const ang = rnd() * TAU;
+          const rad = star.radius * 0.34 * Math.sqrt(rnd());
+          out.push({
+            x: cx + Math.cos(ang) * rad,
+            y: cy + Math.sin(ang) * rad,
+            size: 1.4 + rnd() * 2,
+            color: pick(rnd, PALETTES.star),
+            depth: 0.6,
+            layer: 'star',
+            phase: rnd() * TAU
+          });
+        }
+      }
+
+      function buildModel(userParams) {
+        const params = mergeParams(DEFAULT_PARAMS, userParams || {});
+        const rnd = createRandom(params.seed);
+        const tiers = buildTiers(params.tree);
+        const treeHeight = params.tree.baseY - params.tree.apexY;
+        const particles = [];
+
+        addGround(particles, params, rnd);
+        addTrunk(particles, params, rnd);
+        addFoliage(particles, params, rnd, tiers, treeHeight);
+        addLights(particles, params, rnd, tiers, treeHeight);
+        addOrnaments(particles, params, rnd, tiers, treeHeight);
+        addStar(particles, params, rnd);
+
+        // 画家算法：远 → 近
+        particles.sort(function (a, b) {
+          return a.depth - b.depth;
+        });
+
+        const counts = {};
+        LAYERS.forEach(function (layer) {
+          counts[layer] = 0;
+        });
+        const bounds = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
+        particles.forEach(function (p) {
+          counts[p.layer] += 1;
+          bounds.minX = Math.min(bounds.minX, p.x);
+          bounds.minY = Math.min(bounds.minY, p.y);
+          bounds.maxX = Math.max(bounds.maxX, p.x);
+          bounds.maxY = Math.max(bounds.maxY, p.y);
+        });
+        bounds.minX = Math.round(bounds.minX * 100) / 100;
+        bounds.minY = Math.round(bounds.minY * 100) / 100;
+        bounds.maxX = Math.round(bounds.maxX * 100) / 100;
+        bounds.maxY = Math.round(bounds.maxY * 100) / 100;
+
+        return {
+          version: MODEL_VERSION,
+          seed: params.seed,
+          params: params,
+          geometry: { treeHeight: treeHeight, tiers: tiers },
+          particles: particles,
+          counts: counts,
+          bounds: bounds,
+          palette: params.palette
+        };
+      }
+
+      function validateModel(model) {
+        const errors = [];
+        if (!model || !Array.isArray(model.particles) || model.particles.length === 0) {
+          return { ok: false, errors: ['模型为空或没有粒子'] };
+        }
+        const W = model.params.canvas.width;
+        const H = model.params.canvas.height;
+
+        for (let i = 0; i < model.particles.length; i++) {
+          const p = model.particles[i];
+          if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) {
+            errors.push('第 ' + i + ' 个粒子坐标非有限值');
+            break;
+          }
+          if (p.x < 0 || p.x > W || p.y < 0 || p.y > H) {
+            errors.push('第 ' + i + ' 个粒子越界：' + p.layer + ' (' + p.x.toFixed(1) + ', ' + p.y.toFixed(1) + ')');
+            break;
+          }
+          if (!(p.size > 0)) {
+            errors.push('第 ' + i + ' 个粒子尺寸无效');
+            break;
+          }
+          if (!/^#[0-9a-f]{6}$/i.test(p.color)) {
+            errors.push('第 ' + i + ' 个粒子颜色格式错误：' + p.color);
+            break;
+          }
+          if (p.depth < -1.001 || p.depth > 1.001) {
+            errors.push('第 ' + i + ' 个粒子深度越界：' + p.depth);
+            break;
+          }
+        }
+
+        const counted = LAYERS.reduce(function (sum, layer) {
+          return sum + (model.counts[layer] || 0);
+        }, 0);
+        if (counted !== model.particles.length) {
+          errors.push('图层计数与粒子总数不一致');
+        }
+
+        for (let i = 1; i < model.particles.length; i++) {
+          if (model.particles[i].depth < model.particles[i - 1].depth - 1e-9) {
+            errors.push('粒子未按深度排序，位置 ' + i);
+            break;
+          }
+        }
+
+        return { ok: errors.length === 0, errors: errors };
+      }
+
+      function describeModel(model) {
+        const lines = [];
+        lines.push('模型 ' + model.version + ' · seed ' + model.seed);
+        lines.push('粒子总数 ' + model.particles.length);
+        LAYERS.forEach(function (layer) {
+          lines.push('  ' + layer.padEnd(9, ' ') + model.counts[layer]);
+        });
+        lines.push(
+          '包围盒 x[' + model.bounds.minX + ', ' + model.bounds.maxX + '] ' +
+          'y[' + model.bounds.minY + ', ' + model.bounds.maxY + ']'
+        );
+        return lines.join('\n');
+      }
+
+      return {
+        MODEL_VERSION: MODEL_VERSION,
+        LAYERS: LAYERS,
+        PALETTES: PALETTES,
+        DEFAULT_PARAMS: DEFAULT_PARAMS,
+        GOLDEN_ANGLE: GOLDEN_ANGLE,
+        createRandom: createRandom,
+        buildModel: buildModel,
+        validateModel: validateModel,
+        describeModel: describeModel
+      };
+    });
+    </script>
+
+    <!-- ═══════════════════════════════════════════════════════════════════
+         渲染区：本阶段只做「无色泥稿」——灰度墨点 + 深度明暗
+         ═══════════════════════════════════════════════════════════════════ -->
+    <script>
+    const PAPER = [250, 249, 245];
+
+    const state = {
+      seed: 20251225,
+      foliageCount: 14000,
+      tiers: 6,
+      spiralTurns: 9,
+      jitter: 0.04,
+      ornaments: 96,
+      lightTurns: 11,
+      layers: { ground: true, trunk: true, foliage: true, light: true, ornament: true, star: true }
+    };
+    const DEFAULTS = JSON.parse(JSON.stringify(state));
+
+    let model = null;
+    let rebuildTimer = null;
+
+    function setup() {
+      const canvas = createCanvas(1200, 1200);
+      canvas.parent('canvas-container');
+      noLoop();
+      document.querySelector('.loading').style.display = 'none';
+      syncUI();
+      applyView();
+    }
+
+    function draw() {
+      // 静态泥稿：所有绘制由 applyView() 触发
+    }
+
+    function viewParams() {
+      return {
+        seed: state.seed,
+        tree: { tiers: state.tiers },
+        foliage: {
+          particles: state.foliageCount,
+          spiralTurns: state.spiralTurns,
+          jitter: state.jitter
+        },
+        ornaments: { count: state.ornaments },
+        lights: { turns: state.lightTurns }
+      };
+    }
+
+    function applyView() {
+      model = ChristmasTreeModel.buildModel(viewParams());
+      const check = ChristmasTreeModel.validateModel(model);
+      if (!check.ok) console.warn('模型校验未通过：', check.errors);
+
+      background(PAPER);
+      const list = model.particles;
+      for (let i = 0; i < list.length; i++) {
+        if (state.layers[list[i].layer]) drawParticle(list[i]);
+      }
+      updateStats();
+    }
+
+    // 无色渲染：同一墨色，用深度控制明暗与虚实
+    function drawParticle(p) {
+      const t = (p.depth + 1) * 0.5; // 0 = 背面，1 = 正面
+
+      if (p.layer === 'ground') {
+        noStroke();
+        const g = lerp(233, 188, t);
+        fill(g, g, g + 3, 215);
+        circle(p.x, p.y, p.size * 1.15);
+
+      } else if (p.layer === 'trunk') {
+        noStroke();
+        const g = lerp(126, 32, t);
+        fill(g, g - 2, g - 5, 235);
+        circle(p.x, p.y, p.size);
+
+      } else if (p.layer === 'ornament') {
+        // 空心圈：不上色也能读出装饰球
+        noFill();
+        stroke(64, 62, 58, 225);
+        strokeWeight(Math.max(1, p.size * 0.22));
+        circle(p.x, p.y, p.size);
+
+      } else if (p.layer === 'light') {
+        noStroke();
+        fill(252, 251, 244, 235);
+        circle(p.x, p.y, p.size * 1.6);
+        noFill();
+        stroke(150, 147, 140, 130);
+        strokeWeight(0.6);
+        circle(p.x, p.y, p.size * 2.6);
+
+      } else if (p.layer === 'star') {
+        noStroke();
+        fill(255, 254, 247, 245);
+        circle(p.x, p.y, p.size * 1.25);
+        noFill();
+        stroke(120, 117, 110, 120);
+        strokeWeight(0.7);
+        circle(p.x, p.y, p.size * 2.1);
+
+      } else {
+        // 针叶：背面淡灰、正面深墨
+        noStroke();
+        const g = lerp(208, 26, Math.pow(t, 1.1));
+        fill(g, g, g - 2, 150 + 100 * t);
+        circle(p.x, p.y, p.size);
+      }
+    }
+
+    function updateStats() {
+      const c = model.counts;
+      document.getElementById('model-stats').textContent =
+        '粒子 ' + model.particles.length +
+        ' · 叶 ' + c.foliage +
+        ' · 灯 ' + c.light +
+        ' · 球 ' + c.ornament +
+        ' · 星 ' + c.star;
+    }
+
+    function scheduleRebuild() {
+      clearTimeout(rebuildTimer);
+      rebuildTimer = setTimeout(applyView, 90);
+    }
+
+    function updateParam(name, raw) {
+      state[name] = parseFloat(raw);
+      const display = document.getElementById(name + '-value');
+      if (display) {
+        display.textContent = name === 'jitter'
+          ? Number(state[name]).toFixed(3)
+          : String(Math.round(state[name]));
+      }
+      scheduleRebuild();
+    }
+
+    function setSeed(value) {
+      state.seed = Math.max(0, Math.floor(value));
+      document.getElementById('seed-input').value = state.seed;
+      applyView();
+    }
+
+    function updateSeed() {
+      const input = document.getElementById('seed-input');
+      const parsed = Math.floor(Number(input.value));
+      setSeed(Number.isFinite(parsed) ? parsed : DEFAULTS.seed);
+    }
+
+    function previousSeed() {
+      setSeed(state.seed - 1);
+    }
+
+    function nextSeed() {
+      setSeed(state.seed + 1);
+    }
+
+    function randomSeedAndUpdate() {
+      setSeed(Math.floor(Math.random() * 900000) + 100000);
+    }
+
+    function toggleLayer(layer, checked) {
+      state.layers[layer] = checked;
+      applyView();
+    }
+
+    function regenerate() {
+      applyView();
+    }
+
+    function resetParameters() {
+      state.seed = DEFAULTS.seed;
+      state.foliageCount = DEFAULTS.foliageCount;
+      state.tiers = DEFAULTS.tiers;
+      state.spiralTurns = DEFAULTS.spiralTurns;
+      state.jitter = DEFAULTS.jitter;
+      state.ornaments = DEFAULTS.ornaments;
+      state.lightTurns = DEFAULTS.lightTurns;
+      state.layers = Object.assign({}, DEFAULTS.layers);
+      syncUI();
+      applyView();
+    }
+
+    function syncUI() {
+      const sliders = [
+        ['foliageCount', state.foliageCount, 0],
+        ['tiers', state.tiers, 0],
+        ['spiralTurns', state.spiralTurns, 0],
+        ['jitter', state.jitter, 3],
+        ['ornaments', state.ornaments, 0],
+        ['lightTurns', state.lightTurns, 0]
+      ];
+      sliders.forEach(function (item) {
+        const el = document.getElementById(item[0]);
+        if (!el) return;
+        el.value = item[1];
+        const display = document.getElementById(item[0] + '-value');
+        if (display) display.textContent = Number(item[1]).toFixed(item[2]);
+      });
+      document.getElementById('seed-input').value = state.seed;
+      Object.keys(state.layers).forEach(function (layer) {
+        const cb = document.getElementById('layer-' + layer);
+        if (cb) cb.checked = state.layers[layer];
+      });
+    }
+
+    function downloadPNG() {
+      saveCanvas('needle-snow-helix-' + state.seed, 'png');
+    }
+    </script>
+</body>
+</html>
