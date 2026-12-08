@@ -24,6 +24,26 @@
     effects: {},
     decorators: {},
     rendererParams: {},
+    palette: {
+      enabled: true,
+      background: 'night',
+      layers: {
+        ground: '#3c4a72',
+        trunk: '#a5825e',
+        foliage: '#a9e6bd',
+        body: '#e9f0ff',
+        dark: '#1b2233',
+        light: '#ffd48a',
+        ornament: '#ff9d8a',
+        star: '#ffe7ae'
+      }
+    },
+    theme: {
+      accent: '#d97757',
+      page: '#f3efe6',
+      card: '#ffffff'
+    },
+    cameraLocked: false,
     display: {
       to: '朋友',
       msg: '圣诞快乐',
@@ -49,6 +69,8 @@
   let dirty = true;
   let lastTime = 0;
   let drag = null;
+  let downPoint = null;
+  let clickSubs = [];
   let rebuildTimer = null;
   let sections = {};
   let uiHooks = [];
@@ -110,6 +132,7 @@
       height: height,
       state: state,
       model: model,
+      palette: state.palette,
       camera: state.camera,
       time: performance.now() / 1000,
       project: projectPoint,
@@ -163,6 +186,13 @@
     if (!registry.generator.length) throw new Error('没有可用的生成器插件');
     if (!registry.renderer.length) throw new Error('没有可用的渲染器插件');
 
+    try {
+      const saved = JSON.parse(localStorage.getItem('needle-theme') || 'null');
+      if (saved) Object.assign(state.theme, saved);
+    } catch (err) {
+      /* 无痕模式下忽略 */
+    }
+
     if (!state.generatorId) state.generatorId = registry.generator[0].id;
     if (!state.rendererId) state.rendererId = registry.renderer[0].id;
     registry.renderer.forEach(function (r) {
@@ -192,14 +222,41 @@
     buildIOUI();
     bindCamera();
     bindSectionToggles();
+    applyTheme();
     updateSummary();
     requestAnimationFrame(loop);
+  }
+
+  // 网页主题：强调色 / 页面底色 / 卡片底色，写入 CSS 变量
+  function applyTheme() {
+    const root = document.documentElement;
+    root.style.setProperty('--accent', state.theme.accent);
+    root.style.setProperty('--page-bg', state.theme.page);
+    root.style.setProperty('--card-bg', state.theme.card);
+    root.style.setProperty('--anthropic-orange', state.theme.accent);
+  }
+
+  function saveTheme() {
+    try {
+      localStorage.setItem('needle-theme', JSON.stringify(state.theme));
+    } catch (err) {
+      /* 忽略隐私模式下的存储失败 */
+    }
+  }
+
+  function setTheme(patch) {
+    Object.assign(state.theme, patch || {});
+    applyTheme();
+    saveTheme();
+    return state.theme;
   }
 
   function activateGenerator(id) {
     const g = registry.generator.find(function (x) { return x.id === id; });
     if (!g) return;
     state.generatorId = id;
+    state.cameraLocked = !!g.lockCamera;
+    state.camera = g.camera ? clone(g.camera) : { yaw: 0.6, pitch: 0.12, dist: 2500 };
     state.params = clone(g.defaults || {});
     state.layers = {};
     (g.layers || []).forEach(function (layer) {
@@ -288,9 +345,24 @@
     (g.layers || []).forEach(function (layer) {
       state.layers[layer.id] = true;
     });
-    state.camera = { yaw: 0.6, pitch: 0.12, dist: 2500 };
+    state.camera = g.camera ? clone(g.camera) : { yaw: 0.6, pitch: 0.12, dist: 2500 };
+    state.cameraLocked = !!g.lockCamera;
     state.autoRotate = true;
     state.spin = 0.3;
+    state.palette = {
+      enabled: true,
+      background: 'night',
+      layers: {
+        ground: '#3c4a72',
+        trunk: '#a5825e',
+        foliage: '#a9e6bd',
+        body: '#e9f0ff',
+        dark: '#1b2233',
+        light: '#ffd48a',
+        ornament: '#ff9d8a',
+        star: '#ffe7ae'
+      }
+    };
     registry.effect.forEach(function (fx) {
       state.effects[fx.id] = !!fx.enabledByDefault;
     });
@@ -337,7 +409,7 @@
     const dt = lastTime ? Math.min(now - lastTime, 50) / 1000 : 0.016;
     lastTime = now;
 
-    if (state.autoRotate && !drag) {
+    if (state.autoRotate && !drag && !state.cameraLocked) {
       state.camera.yaw += state.spin * dt;
       dirty = true;
     }
@@ -361,10 +433,15 @@
     const renderer = activeRenderer();
     if (!renderer) return;
 
+    const e = env();
     ctx2d.setTransform(1, 0, 0, 1, 0, 0);
     ctx2d.globalAlpha = 1;
-    ctx2d.fillStyle = renderer.background || '#faf9f5';
-    ctx2d.fillRect(0, 0, width, height);
+    if (typeof renderer.background === 'function') {
+      renderer.background(ctx2d, e);
+    } else {
+      ctx2d.fillStyle = renderer.background || '#faf9f5';
+      ctx2d.fillRect(0, 0, width, height);
+    }
 
     const cam = state.camera;
     const cosY = Math.cos(cam.yaw);
@@ -401,8 +478,12 @@
     });
 
     const span = Math.max(1, maxD - minD);
-    const e = env();
-    const q = { x: 0, y: 0, scale: 1, size: 0, t: 1, params: state.rendererParams[state.rendererId] || {} };
+    const pal = state.palette;
+    const q = {
+      x: 0, y: 0, scale: 1, size: 0, t: 1,
+      params: state.rendererParams[state.rendererId] || {},
+      color: null
+    };
 
     for (let k = 0; k < n; k++) {
       const i = order[k];
@@ -419,6 +500,7 @@
       q.scale = s;
       q.size = p.size * s;
       q.t = 1 - (d - minD) / span;
+      q.color = pal.enabled ? (pal.layers[p.layer] || pal.layers.body) : null;
       renderer.draw(ctx2d, p, q, e);
     }
 
@@ -760,10 +842,16 @@
 
   function bindCamera() {
     stage.addEventListener('pointerdown', function (e) {
-      drag = { x: e.clientX, y: e.clientY };
-      if (stage.setPointerCapture) stage.setPointerCapture(e.pointerId);
+      downPoint = { x: e.clientX, y: e.clientY, moved: 0 };
+      if (!state.cameraLocked) {
+        drag = { x: e.clientX, y: e.clientY };
+        if (stage.setPointerCapture) stage.setPointerCapture(e.pointerId);
+      }
     });
     stage.addEventListener('pointermove', function (e) {
+      if (downPoint) {
+        downPoint.moved = Math.max(downPoint.moved, Math.abs(e.clientX - downPoint.x) + Math.abs(e.clientY - downPoint.y));
+      }
       if (!drag) return;
       state.camera.yaw += (e.clientX - drag.x) * 0.008;
       state.camera.pitch = clamp(state.camera.pitch + (e.clientY - drag.y) * 0.005, -0.9, 0.9);
@@ -771,17 +859,57 @@
       drag.y = e.clientY;
       dirty = true;
     });
-    stage.addEventListener('pointerup', function () {
+    stage.addEventListener('pointerup', function (e) {
+      if (downPoint && downPoint.moved < 6) {
+        const rect = stage.getBoundingClientRect();
+        const px = (e.clientX - rect.left) * (width / rect.width);
+        const py = (e.clientY - rect.top) * (height / rect.height);
+        clickSubs.forEach(function (fn) {
+          try {
+            fn(px, py);
+          } catch (err) {
+            console.error('画布点击回调失败：', err);
+          }
+        });
+      }
+      downPoint = null;
       drag = null;
     });
     stage.addEventListener('pointercancel', function () {
+      downPoint = null;
       drag = null;
     });
     stage.addEventListener('wheel', function (e) {
       e.preventDefault();
+      if (state.cameraLocked) return;
       state.camera.dist = clamp(state.camera.dist + e.deltaY * 1.2, 1600, 4200);
       dirty = true;
     }, { passive: false });
+  }
+
+  // 屏幕坐标 → 地面平面交点（世界坐标），用于场景里点击摆放
+  function screenToGround(px, py, planeY) {
+    const cam = state.camera;
+    const cosY = Math.cos(cam.yaw);
+    const sinY = Math.sin(cam.yaw);
+    const cosP = Math.cos(cam.pitch);
+    const sinP = Math.sin(cam.pitch);
+    if (Math.abs(sinP) < 0.001) return null;
+    const u = (px - view.cx) / view.focal;
+    const v = -(py - view.cy) / view.focal;
+    const base = planeY === undefined ? 78 : planeY;
+    const lambda = cam.dist + (base - view.pivotY - v * cosP) / sinP;
+    if (lambda <= 1) return null;
+    const x1 = u * lambda;
+    const y2 = v * lambda;
+    const z2 = lambda - cam.dist;
+    const y0 = y2 * cosP + z2 * sinP;
+    const z1 = -y2 * sinP + z2 * cosP;
+    return {
+      x: x1 * cosY - z1 * sinY,
+      y: view.pivotY + y0,
+      z: x1 * sinY + z1 * cosY
+    };
   }
 
   // ───────────────────────────── 预设与导出 ─────────────────────────────
@@ -798,6 +926,7 @@
       effects: clone(state.effects),
       decorators: clone(state.decorators),
       rendererParams: clone(state.rendererParams),
+      palette: clone(state.palette),
       display: clone(state.display),
       camera: clone(state.camera),
       autoRotate: state.autoRotate,
@@ -833,6 +962,13 @@
           state.rendererParams[r.id] = Object.assign(clone(r.defaults || {}), preset.rendererParams[r.id]);
         }
       });
+    }
+    if (preset.palette) {
+      state.palette.enabled = preset.palette.enabled !== false;
+      if (preset.palette.background) state.palette.background = preset.palette.background;
+      if (preset.palette.layers) {
+        Object.assign(state.palette.layers, preset.palette.layers);
+      }
     }
     if (preset.display) Object.assign(state.display, preset.display);
     if (typeof preset.seed === 'number') state.seed = Math.max(0, Math.floor(preset.seed));
@@ -880,11 +1016,34 @@
     applyPreset: applyPreset,
     downloadPNG: downloadPNG,
     getModel: function () { return model; },
+    setTheme: setTheme,
+    screenToGround: screenToGround,
+    onStageClick: function (fn) {
+      clickSubs.push(fn);
+      return function () {
+        clickSubs = clickSubs.filter(function (x) { return x !== fn; });
+      };
+    },
+    buildModel: function (id, seed, params) {
+      const g = registry.generator.find(function (x) { return x.id === id; });
+      if (!g) return null;
+      try {
+        return g.build({
+          seed: seed,
+          params: Object.assign(clone(g.defaults || {}), params || {}),
+          rng: createRandom(seed)
+        });
+      } catch (err) {
+        console.error('模型 ' + id + ' 构建失败：', err);
+        return null;
+      }
+    },
     listPlugins: function () {
       return {
         generator: registry.generator.map(function (p) { return p.id; }),
         renderer: registry.renderer.map(function (p) { return p.id; }),
         effect: registry.effect.map(function (p) { return p.id; }),
+        decorator: registry.decorator.map(function (p) { return p.id; }),
         panel: registry.panel.map(function (p) { return p.id; }),
         io: registry.io.map(function (p) { return p.id; })
       };

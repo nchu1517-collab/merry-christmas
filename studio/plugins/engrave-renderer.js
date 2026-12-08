@@ -7,6 +7,23 @@
 
   let bodyStyles = [];
 
+  function rgba(hex, alpha) {
+    const h = hex.replace('#', '');
+    return 'rgba(' + parseInt(h.substr(0, 2), 16) + ',' + parseInt(h.substr(2, 2), 16) + ',' + parseInt(h.substr(4, 2), 16) + ',' + alpha + ')';
+  }
+
+  function nightBg(ctx, env) {
+    const grad = ctx.createLinearGradient(0, 0, 0, env.height);
+    grad.addColorStop(0, '#080c1c');
+    grad.addColorStop(1, '#1b2b4d');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, env.width, env.height);
+    ctx.fillStyle = 'rgba(255,247,220,0.9)';
+    ctx.beginPath();
+    ctx.arc(env.width * 0.8, env.height * 0.14, 26, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
   function buildStyles() {
     bodyStyles = [];
     for (let i = 0; i < 32; i++) {
@@ -42,8 +59,15 @@
 
   window.ArtStudio.register('renderer', {
     id: 'engrave',
-    name: '刻线（无色）',
-    background: '#f6f4ee',
+    name: '刻线 · 星雪',
+    background: function (ctx, env) {
+      if (env.palette && env.palette.enabled && env.palette.background === 'night') {
+        nightBg(ctx, env);
+        return;
+      }
+      ctx.fillStyle = '#f6f4ee';
+      ctx.fillRect(0, 0, env.width, env.height);
+    },
     defaults: { weight: 1, ink: 0.85 },
     controls: [
       { label: '刻线重量', min: 0.6, max: 1.6, step: 0.05, path: ['weight'] },
@@ -54,7 +78,7 @@
       buildStyles();
     },
 
-    draw: function (ctx, p, q) {
+    draw: function (ctx, p, q, env) {
       if (q.size <= 0.05) return; // 尺寸为 0 表示该粒子当前不可见
       const t = q.t;
       const pr = q.params || {};
@@ -62,6 +86,46 @@
       const ink = pr.ink === undefined ? 0.85 : pr.ink;
       const size = q.size * weight;
       const len = Math.max(1, size * 2.2);
+
+      if (q.color && env.palette && env.palette.enabled) {
+        const alpha = 0.4 + 0.6 * t;
+        if (p.tone === 'light' || p.tone === 'glow') {
+          ctx.globalAlpha = 0.95;
+          ctx.strokeStyle = q.color;
+          ctx.lineWidth = Math.max(1, size * 0.5);
+          const r = Math.max(1.8, size * 1.5);
+          ctx.beginPath();
+          ctx.moveTo(q.x - r, q.y);
+          ctx.lineTo(q.x + r, q.y);
+          ctx.moveTo(q.x, q.y - r);
+          ctx.lineTo(q.x, q.y + r);
+          ctx.stroke();
+        } else if (p.tone === 'ornament') {
+          const r = Math.max(2, size * 1);
+          ctx.strokeStyle = rgba(q.color, 0.9);
+          ctx.lineWidth = Math.max(1, r * 0.16);
+          if (p.shape === 'star') {
+            starPath(ctx, q.x, q.y, r);
+            ctx.stroke();
+          } else if (p.shape === 'bell') {
+            bellPath(ctx, q.x, q.y, r);
+          } else {
+            ctx.beginPath();
+            ctx.arc(q.x, q.y, r, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+        } else {
+          ctx.strokeStyle = rgba(q.color, alpha);
+          ctx.lineWidth = Math.max(0.6, size * 0.5);
+          ctx.beginPath();
+          ctx.moveTo(q.x, q.y - len * 0.5);
+          ctx.lineTo(q.x, q.y + len * 0.5);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+        return;
+      }
+
       const style = bodyStyles[Math.min(bodyStyles.length - 1, Math.max(0, Math.floor(t * bodyStyles.length)))];
       ctx.globalAlpha = ink;
 

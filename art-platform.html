@@ -21,6 +21,10 @@
             --anthropic-orange: #d97757;
             --anthropic-blue: #6a9bcc;
             --anthropic-green: #788c5d;
+            --accent: #d97757;
+            --page-bg: #f3efe6;
+            --card-bg: #ffffff;
+            --card-alpha: rgba(255, 255, 255, 0.95);
         }
 
         * {
@@ -31,9 +35,10 @@
 
         body {
             font-family: 'Poppins', sans-serif;
-            background: linear-gradient(135deg, var(--anthropic-light) 0%, #f5f3ee 100%);
+            background: var(--page-bg);
             min-height: 100vh;
             color: var(--anthropic-dark);
+            transition: background 0.3s ease;
         }
 
         .container {
@@ -46,7 +51,7 @@
         .sidebar {
             width: 320px;
             flex-shrink: 0;
-            background: rgba(255, 255, 255, 0.95);
+            background: var(--card-bg);
             backdrop-filter: blur(10px);
             padding: 24px;
             border-radius: 12px;
@@ -174,6 +179,52 @@
 
         .text-input::placeholder {
             color: var(--anthropic-mid-gray);
+        }
+
+        .color-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 8px;
+            font-size: 12px;
+            color: var(--anthropic-dark);
+        }
+
+        .color-row input[type="color"] {
+            width: 44px;
+            height: 26px;
+            padding: 0;
+            border: 1px solid var(--anthropic-light-gray);
+            border-radius: 6px;
+            background: #fff;
+            cursor: pointer;
+        }
+
+        .scene-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 7px 10px;
+            margin-bottom: 6px;
+            border-radius: 8px;
+            background: var(--anthropic-light);
+            font-size: 12px;
+            color: var(--anthropic-dark);
+        }
+
+        .scene-item button {
+            border: none;
+            background: transparent;
+            color: var(--anthropic-mid-gray);
+            font-size: 15px;
+            line-height: 1;
+            cursor: pointer;
+        }
+
+        .scene-item button:hover {
+            color: var(--accent);
         }
 
         .seed-input:focus {
@@ -493,7 +544,7 @@
         }
 
         .rail .control-section {
-            background: rgba(255, 255, 255, 0.95);
+            background: var(--card-bg);
             backdrop-filter: blur(10px);
             border-radius: 12px;
             padding: 18px;
@@ -594,6 +645,8 @@
     <!-- 插件：生成器 -->
     <script src="studio/plugins/tree-generator.js"></script>
     <script src="studio/plugins/snowman-generator.js"></script>
+    <script src="studio/plugins/gift-generator.js"></script>
+    <script src="studio/plugins/scene-generator.js"></script>
 
     <!-- 插件：装饰器 -->
     <script src="studio/plugins/ornament-kit.js"></script>
@@ -609,6 +662,9 @@
     <!-- 插件：参数面板 -->
     <script src="studio/plugins/view-panel.js"></script>
     <script src="studio/plugins/display-layout.js"></script>
+    <script src="studio/plugins/palette-panel.js"></script>
+    <script src="studio/plugins/settings-panel.js"></script>
+    <script src="studio/plugins/scene-panel.js"></script>
 
     <!-- 插件：导入导出 -->
     <script src="studio/plugins/preset-io.js"></script>

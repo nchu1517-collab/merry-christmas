@@ -216,7 +216,8 @@
         ctx.lineTo(q.x, q.y);
       }
     }
-    ctx.strokeStyle = 'rgba(104,99,90,0.42)';
+    const night = env.palette && env.palette.enabled && env.palette.background === 'night';
+    ctx.strokeStyle = night ? 'rgba(255,214,140,0.5)' : 'rgba(104,99,90,0.42)';
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
@@ -226,8 +227,8 @@
       if (idx !== undefined) {
         const q = env.project(env.model.particles[idx]);
         const glow = ctx.createRadialGradient(q.x, q.y, 0, q.x, q.y, 26);
-        glow.addColorStop(0, 'rgba(255,252,236,0.95)');
-        glow.addColorStop(0.35, 'rgba(242,232,196,0.55)');
+        glow.addColorStop(0, night ? 'rgba(255,236,180,1)' : 'rgba(255,252,236,0.95)');
+        glow.addColorStop(0.35, 'rgba(255,220,150,0.55)');
         glow.addColorStop(1, 'rgba(242,232,196,0)');
         ctx.fillStyle = glow;
         ctx.beginPath();

@@ -8,6 +8,126 @@
   'use strict';
 
   let bodyStyles = [];
+  let stars = [];
+
+  function hash(i) {
+    const x = Math.sin(i * 127.1 + 311.7) * 43758.5453;
+    return x - Math.floor(x);
+  }
+
+  function buildStars(w, h) {
+    stars = [];
+    for (let i = 0; i < 170; i++) {
+      stars.push({
+        x: hash(i + 1) * w,
+        y: hash(i + 41) * h * 0.72,
+        r: 0.4 + hash(i + 91) * 1.5,
+        a: 0.25 + hash(i + 131) * 0.65
+      });
+    }
+  }
+
+  function rgba(hex, alpha) {
+    const h = hex.replace('#', '');
+    const r = parseInt(h.substr(0, 2), 16);
+    const g = parseInt(h.substr(2, 2), 16);
+    const b = parseInt(h.substr(4, 2), 16);
+    return 'rgba(' + r + ',' + g + ',' + b + ',' + alpha + ')';
+  }
+
+  function nightBackground(ctx, env) {
+    const grad = ctx.createLinearGradient(0, 0, 0, env.height);
+    grad.addColorStop(0, '#070b1a');
+    grad.addColorStop(0.52, '#101a38');
+    grad.addColorStop(1, '#1c2c4f');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, env.width, env.height);
+
+    const moon = ctx.createRadialGradient(
+      env.width * 0.79, env.height * 0.15, 2,
+      env.width * 0.79, env.height * 0.15, 150
+    );
+    moon.addColorStop(0, 'rgba(255,246,214,0.35)');
+    moon.addColorStop(0.25, 'rgba(255,240,200,0.12)');
+    moon.addColorStop(1, 'rgba(255,240,200,0)');
+    ctx.fillStyle = moon;
+    ctx.fillRect(0, 0, env.width, env.height);
+    ctx.fillStyle = 'rgba(255,247,220,0.92)';
+    ctx.beginPath();
+    ctx.arc(env.width * 0.79, env.height * 0.15, 34, 0, Math.PI * 2);
+    ctx.fill();
+
+    stars.forEach(function (s) {
+      ctx.globalAlpha = s.a;
+      ctx.fillStyle = '#e8f1ff';
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+  }
+
+  function drawColor(ctx, p, q, env, size) {
+    const col = q.color;
+    const t = q.t;
+    const alpha = 0.35 + 0.65 * t;
+
+    if (p.tone === 'light' || p.tone === 'glow') {
+      const isStar = p.layer === 'star';
+      if (!isStar) {
+        ctx.globalAlpha = 0.14 + 0.18 * t;
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.arc(q.x, q.y, Math.max(1.6, size * 2.1), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = isStar ? 0.95 : 0.9;
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.arc(q.x, q.y, Math.max(0.7, size * (isStar ? 1.15 : 0.95)), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      return;
+    }
+
+    if (p.tone === 'ornament') {
+      const r = Math.max(2, size * 1.1);
+      ctx.strokeStyle = rgba(col, 0.55 + 0.4 * t);
+      ctx.lineWidth = Math.max(1, r * 0.22);
+      if (p.shape === 'star') {
+        starPath(ctx, q.x, q.y, r);
+        ctx.stroke();
+      } else if (p.shape === 'bell') {
+        ctx.fillStyle = rgba(col, 0.75);
+        bellPath(ctx, q.x, q.y, r);
+      } else {
+        ctx.beginPath();
+        ctx.arc(q.x, q.y, r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = rgba('#ffffff', 0.55);
+        ctx.beginPath();
+        ctx.arc(q.x - r * 0.3, q.y - r * 0.3, Math.max(0.6, r * 0.16), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      return;
+    }
+
+    if (p.tone === 'ring') {
+      ctx.strokeStyle = rgba(col, 0.5 + 0.4 * t);
+      ctx.lineWidth = Math.max(1, size * 0.2);
+      ctx.beginPath();
+      ctx.arc(q.x, q.y, Math.max(1, size * 0.5), 0, Math.PI * 2);
+      ctx.stroke();
+      return;
+    }
+
+    ctx.fillStyle = rgba(col, p.tone === 'soft' ? alpha * 0.55 : alpha);
+    const radius = p.tone === 'dark' ? size * 1.2 : size * 1.45;
+    ctx.beginPath();
+    ctx.arc(q.x, q.y, Math.max(0.4, radius), 0, Math.PI * 2);
+    ctx.fill();
+  }
 
   function buildStyles() {
     bodyStyles = [];
@@ -48,16 +168,24 @@
 
   window.ArtStudio.register('renderer', {
     id: 'ink',
-    name: '墨点（无色）',
-    background: '#faf9f5',
+    name: '墨点 · 星雪',
+    background: function (ctx, env) {
+      if (env.palette && env.palette.enabled && env.palette.background === 'night') {
+        nightBackground(ctx, env);
+        return;
+      }
+      ctx.fillStyle = '#faf9f5';
+      ctx.fillRect(0, 0, env.width, env.height);
+    },
     defaults: { weight: 1, ink: 0.85 },
     controls: [
       { label: '笔触重量', min: 0.6, max: 1.6, step: 0.05, path: ['weight'] },
       { label: '墨色浓度', min: 0.5, max: 1.2, step: 0.05, path: ['ink'] }
     ],
 
-    init: function () {
+    init: function (env) {
       buildStyles();
+      buildStars(env ? env.width : 1200, env ? env.height : 1200);
     },
 
     draw: function (ctx, p, q, env) {
@@ -67,6 +195,10 @@
       const weight = pr.weight || 1;
       const ink = pr.ink === undefined ? 0.85 : pr.ink;
       const size = q.size * weight;
+      if (q.color && env.palette && env.palette.enabled) {
+        drawColor(ctx, p, q, env, size);
+        return;
+      }
       ctx.globalAlpha = ink;
 
       if (p.tone === 'body') {

@@ -40,7 +40,16 @@
         '<select class="select-input" id="dp-position">' +
         '<option value="below">屏幕下方</option>' +
         '<option value="inside">覆盖屏内底部</option>' +
+        '<option value="free">自由浮动</option>' +
         '</select></div>' +
+        '<div class="control-group"><label>弹窗位置 X</label>' +
+        '<div class="slider-container">' +
+        '<input type="range" id="dp-x" min="5" max="95" step="1" value="50">' +
+        '<span class="value-display" id="dp-x-value">50</span></div></div>' +
+        '<div class="control-group"><label>弹窗位置 Y</label>' +
+        '<div class="slider-container">' +
+        '<input type="range" id="dp-y" min="8" max="92" step="1" value="82">' +
+        '<span class="value-display" id="dp-y-value">82</span></div></div>' +
         '<label class="layer-item"><input type="checkbox" id="dp-frame"> 显示装置边框</label>' +
         '<button class="button action-row" id="dp-open">打开显示预览</button>' +
         '<div class="plugin-desc" id="dp-hint">排版会随预设导出到显示页</div>';
@@ -55,11 +64,17 @@
         state.display.align = value(container, '#dp-align');
         state.display.size = value(container, '#dp-size');
         state.display.position = value(container, '#dp-position');
+        state.display.x = Number(value(container, '#dp-x'));
+        state.display.y = Number(value(container, '#dp-y'));
         state.display.frame = container.querySelector('#dp-frame').checked;
-        hint.textContent = '已记录，预览与导出时生效';
+        container.querySelector('#dp-x-value').textContent = state.display.x;
+        container.querySelector('#dp-y-value').textContent = state.display.y;
+        hint.textContent = state.display.position === 'free'
+          ? '自由浮动：在显示页可直接拖动弹窗'
+          : '已记录，预览与导出时生效';
       }
 
-      ['#dp-to', '#dp-msg', '#dp-from'].forEach(function (id) {
+      ['#dp-to', '#dp-msg', '#dp-from', '#dp-x', '#dp-y'].forEach(function (id) {
         container.querySelector(id).addEventListener('input', commit);
       });
       ['#dp-align', '#dp-size', '#dp-position', '#dp-frame'].forEach(function (id) {
@@ -89,6 +104,12 @@
       set('#dp-align', d.align);
       set('#dp-size', d.size);
       set('#dp-position', d.position);
+      set('#dp-x', d.x === undefined ? 50 : d.x);
+      set('#dp-y', d.y === undefined ? 82 : d.y);
+      const xv = container.querySelector('#dp-x-value');
+      const yv = container.querySelector('#dp-y-value');
+      if (xv) xv.textContent = d.x === undefined ? 50 : d.x;
+      if (yv) yv.textContent = d.y === undefined ? 82 : d.y;
       const frame = container.querySelector('#dp-frame');
       if (frame) frame.checked = d.frame;
     }

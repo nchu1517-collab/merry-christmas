@@ -117,6 +117,25 @@
             backdrop-filter: blur(8px);
         }
 
+        .caption.free {
+            position: absolute;
+            width: max-content;
+            max-width: 74%;
+            padding: 12px 22px;
+            border-radius: 16px;
+            background: rgba(250, 249, 245, 0.9);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 12px 32px rgba(10, 14, 30, 0.35);
+            transform: translate(-50%, -50%);
+            cursor: grab;
+            touch-action: none;
+            user-select: none;
+        }
+
+        .caption.free:active {
+            cursor: grabbing;
+        }
+
         body[data-align="left"] .caption {
             text-align: left;
         }
@@ -233,6 +252,8 @@
     <script src="studio/core.js"></script>
     <script src="studio/plugins/tree-generator.js"></script>
     <script src="studio/plugins/snowman-generator.js"></script>
+    <script src="studio/plugins/gift-generator.js"></script>
+    <script src="studio/plugins/scene-generator.js"></script>
     <script src="studio/plugins/ornament-kit.js"></script>
     <script src="studio/plugins/ink-renderer.js"></script>
     <script src="studio/plugins/engrave-renderer.js"></script>
@@ -262,7 +283,9 @@
             align: 'center',
             size: 'md',
             frame: true,
-            position: 'below'
+            position: 'below',
+            x: 50,
+            y: 82
         };
         const cfg = Object.assign({}, DISPLAY_DEFAULTS, (preset && preset.display) || {});
         if (params.get('to')) cfg.to = params.get('to');
@@ -280,15 +303,45 @@
             document.body.dataset.align = cfg.align;
             document.body.dataset.size = cfg.size;
             deviceEl.classList.toggle('no-frame', !cfg.frame);
-            if (cfg.position === 'inside') {
+            if (cfg.position === 'free') {
                 deviceEl.appendChild(captionEl);
-                captionEl.classList.add('inside');
+                captionEl.classList.remove('inside');
+                captionEl.classList.add('free');
+                captionEl.style.left = cfg.x + '%';
+                captionEl.style.top = cfg.y + '%';
             } else {
                 stageEl.appendChild(captionEl);
-                captionEl.classList.remove('inside');
+                captionEl.classList.remove('free', 'inside');
+                captionEl.style.left = '';
+                captionEl.style.top = '';
+                if (cfg.position === 'inside') {
+                    deviceEl.appendChild(captionEl);
+                    captionEl.classList.add('inside');
+                }
             }
             document.title = cfg.to + ' · ' + cfg.msg;
         })();
+
+        // 自由浮动模式下直接拖动弹窗
+        captionEl.addEventListener('pointerdown', function (e) {
+            if (cfg.position !== 'free') return;
+            e.preventDefault();
+            const rect = deviceEl.getBoundingClientRect();
+            const move = function (ev) {
+                const x = ((ev.clientX - rect.left) / rect.width) * 100;
+                const y = ((ev.clientY - rect.top) / rect.height) * 100;
+                cfg.x = Math.max(8, Math.min(92, x));
+                cfg.y = Math.max(8, Math.min(92, y));
+                captionEl.style.left = cfg.x + '%';
+                captionEl.style.top = cfg.y + '%';
+            };
+            const up = function () {
+                window.removeEventListener('pointermove', move);
+                window.removeEventListener('pointerup', up);
+            };
+            window.addEventListener('pointermove', move);
+            window.addEventListener('pointerup', up);
+        });
 
         ArtStudio.mount({
             canvas: document.getElementById('stage'),
