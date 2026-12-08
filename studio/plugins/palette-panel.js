@@ -25,6 +25,7 @@
         '<h3>色彩</h3>' +
         '<div class="control-group"><label>背景</label>' +
         '<select class="select-input" id="pal-bg">' +
+        '<option value="klein">克莱因蓝</option>' +
         '<option value="night">星雪夜</option>' +
         '<option value="paper">纸白</option>' +
         '</select></div>' +
@@ -52,7 +53,7 @@
       }
 
       bg.addEventListener('change', function () {
-        if (bg.value === 'night') {
+        if (bg.value !== 'paper') {
           on.checked = true;
         }
         commit();

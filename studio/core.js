@@ -26,7 +26,7 @@
     rendererParams: {},
     palette: {
       enabled: true,
-      background: 'night',
+      background: 'klein',
       layers: {
         ground: '#3c4a72',
         trunk: '#a5825e',
@@ -351,7 +351,7 @@
     state.spin = 0.3;
     state.palette = {
       enabled: true,
-      background: 'night',
+      background: 'klein',
       layers: {
         ground: '#3c4a72',
         trunk: '#a5825e',

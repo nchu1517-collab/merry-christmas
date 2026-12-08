@@ -113,6 +113,24 @@
       return;
     }
 
+    if (p.tone === 'line') {
+      const ang = p.dir || 0;
+      const len = Math.max(2, size * 2.6);
+      const dx = Math.cos(ang) * len;
+      const dy = Math.sin(ang) * len;
+      ctx.strokeStyle = rgba(col, 0.25 + 0.6 * t);
+      ctx.lineWidth = Math.max(0.7, size * 0.32);
+      ctx.beginPath();
+      ctx.moveTo(q.x - dx * 0.5, q.y - dy * 0.5);
+      ctx.lineTo(q.x + dx * 0.5, q.y + dy * 0.5);
+      ctx.stroke();
+      ctx.fillStyle = rgba(col, 0.55 + 0.35 * t);
+      ctx.beginPath();
+      ctx.arc(q.x + dx * 0.5, q.y + dy * 0.5, Math.max(0.5, size * 0.5), 0, Math.PI * 2);
+      ctx.fill();
+      return;
+    }
+
     if (p.tone === 'ring') {
       ctx.strokeStyle = rgba(col, 0.5 + 0.4 * t);
       ctx.lineWidth = Math.max(1, size * 0.2);
@@ -170,7 +188,20 @@
     id: 'ink',
     name: '墨点 · 星雪',
     background: function (ctx, env) {
-      if (env.palette && env.palette.enabled && env.palette.background === 'night') {
+      const pal = env.palette || {};
+      if (pal.enabled && pal.background === 'klein') {
+        const rad = ctx.createRadialGradient(
+          env.width * 0.5, env.height * 0.42, 40,
+          env.width * 0.5, env.height * 0.52, Math.max(env.width, env.height) * 0.78
+        );
+        rad.addColorStop(0, '#00268f');
+        rad.addColorStop(0.5, '#001d70');
+        rad.addColorStop(1, '#000d38');
+        ctx.fillStyle = rad;
+        ctx.fillRect(0, 0, env.width, env.height);
+        return;
+      }
+      if (pal.enabled && pal.background === 'night') {
         nightBackground(ctx, env);
         return;
       }
@@ -220,6 +251,23 @@
         ctx.fillStyle = 'rgb(' + g + ',' + Math.max(0, g - 2) + ',' + Math.max(0, g - 5) + ')';
         ctx.beginPath();
         ctx.arc(q.x, q.y, Math.max(0.45, size * 1.2), 0, Math.PI * 2);
+        ctx.fill();
+
+      } else if (p.tone === 'line') {
+        const ang = p.dir || 0;
+        const len = Math.max(2, size * 2.6);
+        const dx = Math.cos(ang) * len;
+        const dy = Math.sin(ang) * len;
+        const g = Math.round(150 - 100 * t);
+        ctx.strokeStyle = 'rgba(' + g + ',' + g + ',' + g + ',0.85)';
+        ctx.lineWidth = Math.max(0.6, size * 0.3);
+        ctx.beginPath();
+        ctx.moveTo(q.x - dx * 0.5, q.y - dy * 0.5);
+        ctx.lineTo(q.x + dx * 0.5, q.y + dy * 0.5);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(' + g + ',' + g + ',' + g + ',0.8)';
+        ctx.beginPath();
+        ctx.arc(q.x + dx * 0.5, q.y + dy * 0.5, Math.max(0.5, size * 0.45), 0, Math.PI * 2);
         ctx.fill();
 
       } else if (p.tone === 'ring') {

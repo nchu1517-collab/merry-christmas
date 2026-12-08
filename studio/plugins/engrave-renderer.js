@@ -61,7 +61,20 @@
     id: 'engrave',
     name: '刻线 · 星雪',
     background: function (ctx, env) {
-      if (env.palette && env.palette.enabled && env.palette.background === 'night') {
+      const pal = env.palette || {};
+      if (pal.enabled && pal.background === 'klein') {
+        const rad = ctx.createRadialGradient(
+          env.width * 0.5, env.height * 0.42, 40,
+          env.width * 0.5, env.height * 0.52, Math.max(env.width, env.height) * 0.78
+        );
+        rad.addColorStop(0, '#00268f');
+        rad.addColorStop(0.5, '#001d70');
+        rad.addColorStop(1, '#000d38');
+        ctx.fillStyle = rad;
+        ctx.fillRect(0, 0, env.width, env.height);
+        return;
+      }
+      if (pal.enabled && pal.background === 'night') {
         nightBg(ctx, env);
         return;
       }

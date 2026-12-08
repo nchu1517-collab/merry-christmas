@@ -32,7 +32,6 @@
     name: '3D 场景',
     description: '固定视角的雪地布景，右侧「布置」点击画面摆放模型',
     camera: { yaw: 0.5, pitch: 0.38, dist: 2600 },
-    lockCamera: true,
     layers: LAYERS,
 
     defaults: {

@@ -155,7 +155,9 @@
         }
 
         let size = (1.8 + rnd() * 2.2) * (0.7 + 0.3 * rnd());
-        const tone = (v > 0.8 && rnd() < foliage.tipChance) ? 'light' : 'body';
+        const tipLight = v > 0.8 && rnd() < foliage.tipChance;
+        const liney = !tipLight && rnd() < 0.34;
+        const tone = tipLight ? 'light' : (liney ? 'line' : 'body');
         if (tone === 'light') size += 0.8;
 
         particles.push({
@@ -165,6 +167,7 @@
           size: size,
           layer: 'foliage',
           tone: tone,
+          dir: liney ? rnd() * TAU : 0,
           phase: 0
         });
       }

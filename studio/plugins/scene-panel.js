@@ -32,7 +32,7 @@
         '</div></div>' +
         '<div id="sc-list"></div>' +
         '<button class="button tertiary action-row" id="sc-clear">清空摆件</button>' +
-        '<div class="plugin-desc">固定视角 · 场地 1120 × 920</div>';
+        '<div class="plugin-desc">可拖拽旋转 · 场地 1120 × 920</div>';
 
       const typeSel = container.querySelector('#sc-type');
       const scaleInput = container.querySelector('#sc-scale');
@@ -106,7 +106,7 @@
       const hint = container.querySelector('#sc-hint');
       if (hint) {
         hint.textContent = st.generatorId === 'scene'
-          ? '点击画面任意位置摆放 · 视角已锁定'
+          ? '点击画面摆放 · 可拖拽旋转、滚轮缩放'
           : '切换到生成器「3D 场景」后，点击画面摆放';
       }
       if (container._sceneRender) container._sceneRender();

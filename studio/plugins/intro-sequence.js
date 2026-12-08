@@ -216,7 +216,7 @@
         ctx.lineTo(q.x, q.y);
       }
     }
-    const night = env.palette && env.palette.enabled && env.palette.background === 'night';
+    const night = env.palette && env.palette.enabled && env.palette.background !== 'paper';
     ctx.strokeStyle = night ? 'rgba(255,214,140,0.5)' : 'rgba(104,99,90,0.42)';
     ctx.lineWidth = 1.5;
     ctx.stroke();
