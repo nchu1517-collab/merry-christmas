@@ -26,7 +26,7 @@
       tipChance: 0.05,
       shellRatio: 0.62
     },
-    ornaments: { count: 120, minSize: 7, maxSize: 14, minGap: 30 },
+    ornaments: { count: 0, minSize: 7, maxSize: 14, minGap: 30 },
     lights: { count: 220, size: 3.4, turns: 11 },
     star: { points: 5, radius: 82, particles: 760, thickness: 10, gap: 56 },
     trunk: { radius: 34, particles: 320, height: 96 },
@@ -44,7 +44,6 @@
 
   const CONTROLS = [
     { label: '针叶密度', type: 'range', min: 6000, max: 24000, step: 1000, path: ['foliage', 'particles'], format: 'int' },
-    { label: '装饰球数量', type: 'range', min: 0, max: 200, step: 4, path: ['ornaments', 'count'], format: 'int' },
     { label: '灯串圈数', type: 'range', min: 2, max: 24, step: 1, path: ['lights', 'turns'], format: 'int' }
   ];
 
@@ -295,7 +294,7 @@
       particles: particles,
       counts: counts,
       summary: '22 层 · 叶 ' + counts.foliage + ' · 灯 ' + counts.light +
-      ' · 球 ' + counts.ornament + ' · 星 ' + counts.star
+      ' · 星 ' + counts.star
     };
   }
 

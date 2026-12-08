@@ -13,7 +13,7 @@
 (function (global) {
   'use strict';
 
-  const registry = { generator: [], renderer: [], effect: [], panel: [], io: [] };
+  const registry = { generator: [], renderer: [], effect: [], panel: [], io: [], decorator: [] };
 
   const state = {
     seed: 20251225,
@@ -22,6 +22,17 @@
     params: {},
     layers: {},
     effects: {},
+    decorators: {},
+    rendererParams: {},
+    display: {
+      to: '朋友',
+      msg: '圣诞快乐',
+      from: '',
+      align: 'center',
+      size: 'md',
+      frame: true,
+      position: 'below'
+    },
     camera: { yaw: 0.6, pitch: 0.12, dist: 2500 },
     autoRotate: true,
     spin: 0.3
@@ -154,6 +165,16 @@
 
     if (!state.generatorId) state.generatorId = registry.generator[0].id;
     if (!state.rendererId) state.rendererId = registry.renderer[0].id;
+    registry.renderer.forEach(function (r) {
+      state.rendererParams[r.id] = Object.assign(clone(r.defaults || {}), state.rendererParams[r.id] || {});
+    });
+    registry.decorator.forEach(function (d) {
+      const prev = state.decorators[d.id] || {};
+      state.decorators[d.id] = {
+        enabled: prev.enabled !== undefined ? prev.enabled : !!d.enabledByDefault,
+        params: Object.assign(clone(d.defaults || {}), prev.params || {})
+      };
+    });
     initRenderer();
 
     registry.effect.forEach(function (fx) {
@@ -164,6 +185,7 @@
     buildSeedUI();
     buildGeneratorUI();
     buildRendererUI();
+    buildDecoratorUI();
     buildEffectUI();
     activateGenerator(state.generatorId);
     buildPanelUI();
@@ -208,6 +230,7 @@
       console.error('生成器返回数据无效：需要 { particles: [] }');
       return;
     }
+    applyDecorators(next);
     model = next;
     const n = model.particles.length;
     buffers = {
@@ -230,6 +253,27 @@
     rebuildTimer = setTimeout(rebuild, 120);
   }
 
+  // 装饰器：在生成器输出上追加装饰粒子（球、星、铃等）
+  function applyDecorators(target) {
+    registry.decorator.forEach(function (d) {
+      const st = state.decorators[d.id];
+      if (!st || !st.enabled || typeof d.decorate !== 'function') return;
+      try {
+        const extra = d.decorate({
+          model: target,
+          seed: state.seed,
+          params: clone(st.params),
+          rng: createRandom(state.seed ^ 0x5f3759df)
+        });
+        if (Array.isArray(extra) && extra.length) {
+          target.particles = target.particles.concat(extra);
+        }
+      } catch (err) {
+        console.error('装饰器 ' + d.id + ' 执行失败：', err);
+      }
+    });
+  }
+
   function setSeed(value) {
     state.seed = Math.max(0, Math.floor(value) || 0);
     syncSeedUI();
@@ -250,6 +294,24 @@
     registry.effect.forEach(function (fx) {
       state.effects[fx.id] = !!fx.enabledByDefault;
     });
+    registry.decorator.forEach(function (d) {
+      state.decorators[d.id] = {
+        enabled: !!d.enabledByDefault,
+        params: clone(d.defaults || {})
+      };
+    });
+    registry.renderer.forEach(function (r) {
+      state.rendererParams[r.id] = clone(r.defaults || {});
+    });
+    state.display = {
+      to: '朋友',
+      msg: '圣诞快乐',
+      from: '',
+      align: 'center',
+      size: 'md',
+      frame: true,
+      position: 'below'
+    };
     initRenderer();
     refreshUI();
     rebuild();
@@ -340,7 +402,7 @@
 
     const span = Math.max(1, maxD - minD);
     const e = env();
-    const q = { x: 0, y: 0, scale: 1, size: 0, t: 1 };
+    const q = { x: 0, y: 0, scale: 1, size: 0, t: 1, params: state.rendererParams[state.rendererId] || {} };
 
     for (let k = 0; k < n; k++) {
       const i = order[k];
@@ -427,18 +489,111 @@
   function buildRendererUI() {
     const box = sections.renderer;
     if (!box) return;
+    const renderer = activeRenderer();
+    const controls = (renderer && renderer.controls) || [];
     const options = registry.renderer.map(function (r) {
       return '<option value="' + r.id + '">' + r.name + '</option>';
     }).join('');
-    box.innerHTML =
-      '<h3>渲染器</h3>' +
+    let html = '<h3>渲染器</h3>' +
       '<select id="renderer-select" class="select-input">' + options + '</select>';
+    controls.forEach(function (c, i) {
+      const value = getPath(state.rendererParams[state.rendererId] || {}, c.path);
+      html +=
+        '<div class="control-group">' +
+        '<label>' + c.label + '</label>' +
+        '<div class="slider-container">' +
+        '<input type="range" id="rparam-' + i + '" min="' + c.min + '" max="' + c.max +
+        '" step="' + c.step + '" value="' + value + '">' +
+        '<span class="value-display" id="rparam-' + i + '-value">' + formatValue(value, c) + '</span>' +
+        '</div></div>';
+    });
+    box.innerHTML = html;
+
     const select = box.querySelector('#renderer-select');
     select.value = state.rendererId;
     select.addEventListener('change', function () {
       state.rendererId = this.value;
       initRenderer();
+      buildRendererUI();
       dirty = true;
+    });
+
+    controls.forEach(function (c, i) {
+      const input = box.querySelector('#rparam-' + i);
+      input.addEventListener('input', function () {
+        const val = Number(this.value);
+        setPath(state.rendererParams[state.rendererId], c.path, val);
+        box.querySelector('#rparam-' + i + '-value').textContent = formatValue(val, c);
+        dirty = true;
+      });
+    });
+  }
+
+  // 装饰物模块：每个装饰器一个开关 + 自己的参数
+  function buildDecoratorUI() {
+    const box = sections.decorator;
+    if (!box || !registry.decorator.length) return;
+    let html = '<h3>装饰物</h3>';
+    registry.decorator.forEach(function (d) {
+      const st = state.decorators[d.id];
+      html +=
+        '<label class="layer-item effect-item">' +
+        '<input type="checkbox" data-decor="' + d.id + '"' +
+        (st.enabled ? ' checked' : '') + '>' +
+        d.name +
+        '</label>';
+      (d.controls || []).forEach(function (c, i) {
+        const value = getPath(st.params, c.path);
+        if (c.type === 'select') {
+          html +=
+            '<div class="control-group">' +
+            '<label>' + c.label + '</label>' +
+            '<select class="select-input" data-decor-select="' + d.id + '|' + i + '">' +
+            c.options.map(function (o) {
+              return '<option value="' + o.value + '"' + (o.value === value ? ' selected' : '') + '>' + o.label + '</option>';
+            }).join('') +
+            '</select></div>';
+        } else {
+          html +=
+            '<div class="control-group">' +
+            '<label>' + c.label + '</label>' +
+            '<div class="slider-container">' +
+            '<input type="range" data-decor-range="' + d.id + '|' + i + '" min="' + c.min + '" max="' + c.max +
+            '" step="' + c.step + '" value="' + value + '">' +
+            '<span class="value-display" data-decor-value="' + d.id + '|' + i + '">' + formatValue(value, c) + '</span>' +
+            '</div></div>';
+        }
+      });
+    });
+    box.innerHTML = html;
+
+    box.querySelectorAll('[data-decor]').forEach(function (cb) {
+      cb.addEventListener('change', function () {
+        state.decorators[cb.getAttribute('data-decor')].enabled = cb.checked;
+        rebuild();
+      });
+    });
+
+    box.querySelectorAll('[data-decor-select]').forEach(function (sel) {
+      sel.addEventListener('change', function () {
+        const key = sel.getAttribute('data-decor-select').split('|');
+        const d = registry.decorator.find(function (x) { return x.id === key[0]; });
+        const c = d.controls[Number(key[1])];
+        setPath(state.decorators[key[0]].params, c.path, this.value);
+        rebuild();
+      });
+    });
+
+    box.querySelectorAll('[data-decor-range]').forEach(function (input) {
+      input.addEventListener('input', function () {
+        const key = input.getAttribute('data-decor-range').split('|');
+        const d = registry.decorator.find(function (x) { return x.id === key[0]; });
+        const c = d.controls[Number(key[1])];
+        const val = Number(this.value);
+        setPath(state.decorators[key[0]].params, c.path, val);
+        box.querySelector('[data-decor-value="' + input.getAttribute('data-decor-range') + '"]').textContent = formatValue(val, c);
+        scheduleRebuild();
+      });
     });
   }
 
@@ -572,6 +727,8 @@
   function refreshUI() {
     buildParamUI();
     buildLayerUI();
+    buildRendererUI();
+    buildDecoratorUI();
     syncSeedUI();
     syncSelect('generator-select', state.generatorId);
     syncSelect('renderer-select', state.rendererId);
@@ -589,6 +746,7 @@
     el.textContent =
       '插件 · 生成器 ' + registry.generator.length +
       ' / 渲染器 ' + registry.renderer.length +
+      ' / 装饰器 ' + registry.decorator.length +
       ' / 特效 ' + registry.effect.length +
       ' / 面板 ' + registry.panel.length +
       ' / IO ' + registry.io.length;
@@ -638,6 +796,9 @@
       params: clone(state.params),
       layers: clone(state.layers),
       effects: clone(state.effects),
+      decorators: clone(state.decorators),
+      rendererParams: clone(state.rendererParams),
+      display: clone(state.display),
       camera: clone(state.camera),
       autoRotate: state.autoRotate,
       spin: state.spin
@@ -655,6 +816,25 @@
       state.layers = Object.assign({}, preset.layers || {});
     }
     if (preset.effects) state.effects = Object.assign({}, state.effects, preset.effects);
+    if (preset.decorators) {
+      registry.decorator.forEach(function (d) {
+        const incoming = preset.decorators[d.id];
+        if (!incoming) return;
+        const cur = state.decorators[d.id] || {};
+        state.decorators[d.id] = {
+          enabled: incoming.enabled !== undefined ? !!incoming.enabled : !!cur.enabled,
+          params: Object.assign(clone(d.defaults || {}), incoming.params || {})
+        };
+      });
+    }
+    if (preset.rendererParams) {
+      registry.renderer.forEach(function (r) {
+        if (preset.rendererParams[r.id]) {
+          state.rendererParams[r.id] = Object.assign(clone(r.defaults || {}), preset.rendererParams[r.id]);
+        }
+      });
+    }
+    if (preset.display) Object.assign(state.display, preset.display);
     if (typeof preset.seed === 'number') state.seed = Math.max(0, Math.floor(preset.seed));
     if (preset.camera) Object.assign(state.camera, preset.camera);
     if (typeof preset.autoRotate === 'boolean') state.autoRotate = preset.autoRotate;

@@ -156,6 +156,26 @@
             text-align: center;
         }
 
+        .text-input {
+            width: 100%;
+            padding: 9px 11px;
+            border: 1px solid var(--anthropic-light-gray);
+            border-radius: 8px;
+            background: #fff;
+            font-family: 'Poppins', sans-serif;
+            font-size: 13px;
+            color: var(--anthropic-dark);
+        }
+
+        .text-input:focus {
+            outline: none;
+            border-color: rgba(217, 119, 87, 0.6);
+        }
+
+        .text-input::placeholder {
+            color: var(--anthropic-mid-gray);
+        }
+
         .seed-input:focus {
             outline: none;
             border-color: var(--anthropic-orange);
@@ -560,6 +580,7 @@
 
             <aside class="rail rail-right">
                 <div class="control-section" id="layers-section"></div>
+                <div class="control-section" id="decorator-section"></div>
                 <div class="control-section" id="renderer-section"></div>
                 <div class="control-section" id="effects-section"></div>
                 <div class="control-section" id="io-section"></div>
@@ -572,6 +593,10 @@
 
     <!-- 插件：生成器 -->
     <script src="studio/plugins/tree-generator.js"></script>
+    <script src="studio/plugins/snowman-generator.js"></script>
+
+    <!-- 插件：装饰器 -->
+    <script src="studio/plugins/ornament-kit.js"></script>
 
     <!-- 插件：渲染器 -->
     <script src="studio/plugins/ink-renderer.js"></script>
@@ -583,6 +608,7 @@
 
     <!-- 插件：参数面板 -->
     <script src="studio/plugins/view-panel.js"></script>
+    <script src="studio/plugins/display-layout.js"></script>
 
     <!-- 插件：导入导出 -->
     <script src="studio/plugins/preset-io.js"></script>
@@ -597,6 +623,7 @@
                 seed: document.getElementById('seed-section'),
                 params: document.getElementById('params-section'),
                 layers: document.getElementById('layers-section'),
+                decorator: document.getElementById('decorator-section'),
                 renderer: document.getElementById('renderer-section'),
                 effects: document.getElementById('effects-section'),
                 panels: document.getElementById('panels-section'),

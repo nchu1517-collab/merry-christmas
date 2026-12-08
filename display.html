@@ -63,6 +63,18 @@
                 0 40px 80px rgba(20, 20, 19, 0.28),
                 0 8px 20px rgba(20, 20, 19, 0.18),
                 inset 0 1px 0 rgba(255, 255, 255, 0.08);
+            position: relative;
+        }
+
+        .device.no-frame {
+            padding: 0;
+            background: transparent;
+            box-shadow: none;
+            border-radius: 0;
+        }
+
+        .device.no-frame .screen {
+            border-radius: 0;
         }
 
         .screen {
@@ -86,9 +98,39 @@
 
         /* 落款 */
         .caption {
+            width: min(70vh, 78vw, 760px);
             text-align: center;
             opacity: 0;
             animation: fadeIn 1.2s ease 5.6s forwards;
+        }
+
+        .caption.inside {
+            position: absolute;
+            left: 50%;
+            bottom: 8%;
+            transform: translateX(-50%);
+            width: max-content;
+            max-width: 82%;
+            padding: 10px 20px;
+            border-radius: 14px;
+            background: rgba(250, 249, 245, 0.88);
+            backdrop-filter: blur(8px);
+        }
+
+        body[data-align="left"] .caption {
+            text-align: left;
+        }
+
+        body[data-align="right"] .caption {
+            text-align: right;
+        }
+
+        body[data-size="sm"] .caption .msg {
+            font-size: clamp(18px, 2.4vw, 26px);
+        }
+
+        body[data-size="lg"] .caption .msg {
+            font-size: clamp(28px, 4.2vw, 46px);
         }
 
         .caption .to {
@@ -190,6 +232,8 @@
 
     <script src="studio/core.js"></script>
     <script src="studio/plugins/tree-generator.js"></script>
+    <script src="studio/plugins/snowman-generator.js"></script>
+    <script src="studio/plugins/ornament-kit.js"></script>
     <script src="studio/plugins/ink-renderer.js"></script>
     <script src="studio/plugins/engrave-renderer.js"></script>
     <script src="studio/plugins/snow-effect.js"></script>
@@ -197,14 +241,6 @@
 
     <script>
         const params = new URLSearchParams(location.search);
-        const to = params.get('to') || '朋友';
-        const from = params.get('from') || '';
-        const msg = params.get('msg') || '圣诞快乐';
-
-        document.getElementById('to').textContent = to;
-        document.getElementById('msg').textContent = msg;
-        document.getElementById('from').textContent = from ? '来自 ' + from : '';
-        document.title = to + ' · ' + msg;
 
         function readPreset() {
             const raw = params.get('preset');
@@ -218,6 +254,41 @@
         }
 
         let preset = window.__NEEDLE_PRESET__ || readPreset();
+
+        const DISPLAY_DEFAULTS = {
+            to: '朋友',
+            msg: '圣诞快乐',
+            from: '',
+            align: 'center',
+            size: 'md',
+            frame: true,
+            position: 'below'
+        };
+        const cfg = Object.assign({}, DISPLAY_DEFAULTS, (preset && preset.display) || {});
+        if (params.get('to')) cfg.to = params.get('to');
+        if (params.get('msg')) cfg.msg = params.get('msg');
+        if (params.get('from')) cfg.from = params.get('from');
+
+        const stageEl = document.querySelector('.stage');
+        const deviceEl = document.querySelector('.device');
+        const captionEl = document.querySelector('.caption');
+
+        (function applyDisplay() {
+            document.getElementById('to').textContent = cfg.to;
+            document.getElementById('msg').textContent = cfg.msg;
+            document.getElementById('from').textContent = cfg.from ? '来自 ' + cfg.from : '';
+            document.body.dataset.align = cfg.align;
+            document.body.dataset.size = cfg.size;
+            deviceEl.classList.toggle('no-frame', !cfg.frame);
+            if (cfg.position === 'inside') {
+                deviceEl.appendChild(captionEl);
+                captionEl.classList.add('inside');
+            } else {
+                stageEl.appendChild(captionEl);
+                captionEl.classList.remove('inside');
+            }
+            document.title = cfg.to + ' · ' + cfg.msg;
+        })();
 
         ArtStudio.mount({
             canvas: document.getElementById('stage'),
